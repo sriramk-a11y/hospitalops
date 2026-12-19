@@ -56,7 +56,8 @@ def expected_kpis(start: date, end: date) -> dict[tuple[str, str], float | None]
         raw = pd.read_csv(GENERATED / f"{name}.csv", parse_dates=list(times))
         frame: pd.DataFrame = raw.merge(departments, on="department_id")
         day = frame[times[0]].dt.date
-        return frame.loc[(day >= start) & (day <= end)]
+        selected: pd.DataFrame = frame[(day >= start) & (day <= end)]
+        return selected
 
     departments = pd.read_csv(GENERATED / "departments.csv")[["department_id", "code"]]
     visits = read("visits", "arrived_at", "consult_started_at")
@@ -224,7 +225,7 @@ async def test_invalid_kpi_and_search_input_is_refused() -> None:
         ("ops", "SELECT * FROM ops.visits"),
         ("ops", "SELECT * FROM kb.chunks"),
         ("ops", "INSERT INTO ops.departments VALUES (9, 'X', 'X', '09:00', '17:00', false)"),
-        ("ops", "DELETE FROM ops_api.visit_waits"),
+        ("ops", "DELETE FROM ops.visits"),
         ("ops", "CREATE TABLE ops_api.mine (id int)"),
         ("ops", "CREATE TABLE public.mine (id int)"),
         ("kb", "SELECT * FROM ops_api.visit_waits"),
