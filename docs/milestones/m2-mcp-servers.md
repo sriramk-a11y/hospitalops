@@ -61,6 +61,14 @@ npx @modelcontextprotocol/inspector uv run python -m mcp_servers.analytics
 
 Open the link it prints, choose **Tools**, and compare `avg_wait_min` for `ORTHO` between 2 to 31 October and 1 to 30 November. Then compare `staff_on_shift` for the same dates.
 
+The Inspector also works without a browser:
+
+```bash
+npx @modelcontextprotocol/inspector --cli uv run python -m mcp_servers.analytics \
+  --method tools/call --tool-name compute_kpi --tool-arg kpi=avg_wait_min \
+  --tool-arg department=ORTHO --tool-arg start=2026-11-01 --tool-arg end=2026-11-30
+```
+
 Two exercises:
 
 1. Using only the tools, show that Cardiology had more patients but no real rise in waits. Which calls did you need?
