@@ -1,0 +1,30 @@
+{"question": "What is the target for average outpatient waiting time?", "source_ids": ["POL-001"]}
+{"question": "What must a manager do when the monthly average wait goes above 30 minutes?", "source_ids": ["POL-001"]}
+{"question": "How many clinicians should Orthopaedics have on a weekday?", "source_ids": ["POL-002", "POL-004"]}
+{"question": "How long can a clinic run one clinician short?", "source_ids": ["POL-002", "POL-004"]}
+{"question": "When may a department add another clinician?", "source_ids": ["POL-002"]}
+{"question": "Should bookable slots change when staffing falls?", "source_ids": ["POL-003", "POL-004"]}
+{"question": "What share of capacity is kept for people without an appointment?", "source_ids": ["POL-003"]}
+{"question": "How much notice does planned leave need?", "source_ids": ["POL-018", "POL-004"]}
+{"question": "What happens in heart clinic when referrals go up?", "source_ids": ["POL-005"]}
+{"question": "When are dermatology patients reminded about their appointment?", "source_ids": ["POL-006"]}
+{"question": "What counts as a no-show?", "source_ids": ["POL-007", "POL-020"]}
+{"question": "At what missed-appointment rate is a reminder plan required?", "source_ids": ["POL-007"]}
+{"question": "Can a clinic overbook while waits are long?", "source_ids": ["POL-008"]}
+{"question": "In what order are emergency patients seen?", "source_ids": ["POL-009"]}
+{"question": "When is the Emergency Department busiest?", "source_ids": ["POL-010"]}
+{"question": "How many doctors work each emergency shift?", "source_ids": ["POL-010"]}
+{"question": "Who is told when patients have waited over an hour?", "source_ids": ["POL-011"]}
+{"question": "How long should registration take?", "source_ids": ["POL-012"]}
+{"question": "Until what time are walk-ins accepted?", "source_ids": ["POL-013"]}
+{"question": "Where are vaccinations for children held?", "source_ids": ["POL-014"]}
+{"question": "When are ENT minor procedures booked?", "source_ids": ["POL-016"]}
+{"question": "Which day is busiest in General Medicine?", "source_ids": ["POL-017"]}
+{"question": "Who approves agency staff and for how long?", "source_ids": ["POL-019"]}
+{"question": "How is waiting time calculated?", "source_ids": ["POL-020", "POL-001"]}
+{"question": "Can a report say that staffing caused the longer waits?", "source_ids": ["POL-021"]}
+{"question": "What happens when more than 2% of records fail validation?", "source_ids": ["POL-022"]}
+{"question": "Can a report name an individual clinician or patient?", "source_ids": ["POL-023"]}
+{"question": "Who signs off a report before it is shared?", "source_ids": ["POL-024"]}
+{"question": "Is it fair to compare Saturday clinics with weekdays?", "source_ids": ["POL-025"]}
+{"question": "How are arrivals recorded when the computer system is down?", "source_ids": ["POL-030"]}

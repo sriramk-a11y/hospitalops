@@ -5,13 +5,20 @@ description = "Read-only hospital operations analytics workflow on synthetic dat
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "fastembed>=0.10,<0.11",
+    "mcp>=2.4,<3",
     "psycopg[binary]>=3.3,<4",
+    "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
+    "scipy>=1.16",
 ]
 
 [dependency-groups]
 dev = [
+    "anyio>=4",
     "mypy>=2.5,<3",
+    "pandas>=3.1,<4",
+    "pandas-stubs>=3",
     "pre-commit>=4.7",
     "pytest>=9.2,<10",
     "ruff>=0.17.8,<0.18",
@@ -39,9 +46,13 @@ ignore = [
 
 [tool.mypy]
 strict = true
-files = ["src", "data", "tests"]
+files = ["src", "data", "mcp_servers", "evals", "tests"]
 mypy_path = "src"
 explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["scipy.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
