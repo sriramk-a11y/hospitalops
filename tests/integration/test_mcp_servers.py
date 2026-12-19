@@ -53,10 +53,10 @@ def expected_kpis(start: date, end: date) -> dict[tuple[str, str], float | None]
     """The same KPIs from the raw CSV files with pandas, sharing no code with the server."""
 
     def read(name: str, *times: str) -> pd.DataFrame:
-        frame = pd.read_csv(GENERATED / f"{name}.csv", parse_dates=list(times))
-        frame = frame.merge(departments, on="department_id")
+        raw = pd.read_csv(GENERATED / f"{name}.csv", parse_dates=list(times))
+        frame: pd.DataFrame = raw.merge(departments, on="department_id")
         day = frame[times[0]].dt.date
-        return frame[(day >= start) & (day <= end)]
+        return frame.loc[(day >= start) & (day <= end)]
 
     departments = pd.read_csv(GENERATED / "departments.csv")[["department_id", "code"]]
     visits = read("visits", "arrived_at", "consult_started_at")
@@ -125,9 +125,7 @@ async def test_tools_reveal_the_ortho_spike_and_the_cardiology_decoy() -> None:
 
 async def test_trend() -> None:
     period = {"start": "2026-09-02", "end": "2026-11-30"}
-    ortho = await call(
-        analytics, "trend_test", kpi="avg_wait_min", department="ORTHO", **period
-    )
+    ortho = await call(analytics, "trend_test", kpi="avg_wait_min", department="ORTHO", **period)
     assert ortho["direction"] == "rising"
     flat = await call(analytics, "trend_test", kpi="staff_on_shift", department="ENT", **period)
     assert (flat["direction"], flat["p_value"]) == ("none", 1.0)

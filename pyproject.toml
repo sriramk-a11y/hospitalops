@@ -43,6 +43,8 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+# Queries here are joined from constants in the same file. Arguments are always parameters.
+"mcp_servers/*.py" = ["S608"]
 
 [tool.mypy]
 strict = true

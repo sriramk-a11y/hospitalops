@@ -83,10 +83,7 @@ def ingest(conn: psycopg.Connection, directory: Path = POLICIES) -> tuple[int, i
         cur.execute("TRUNCATE kb.documents, kb.chunks")
         cur.executemany(
             "INSERT INTO kb.documents VALUES (%s, %s, %s, %s, %s)",
-            [
-                (d.source_id, d.title, d.department, d.version, d.effective_date)
-                for d in documents
-            ],
+            [(d.source_id, d.title, d.department, d.version, d.effective_date) for d in documents],
         )
         cur.executemany(
             "INSERT INTO kb.chunks (chunk_id, source_id, position, section, content, "

@@ -174,9 +174,7 @@ def compare_periods(
             f"The periods hold {a.days_with_data} and {b.days_with_data} days with data, "
             "so compare averages and rates rather than totals."
         )
-    return Comparison(
-        a=a, b=b, change=change, change_percent=percent, note=" ".join(notes) or None
-    )
+    return Comparison(a=a, b=b, change=change, change_percent=percent, note=" ".join(notes) or None)
 
 
 @server.tool()
