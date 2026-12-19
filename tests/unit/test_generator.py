@@ -3,6 +3,7 @@
 import json
 from collections import defaultdict
 from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 from statistics import mean
 
@@ -65,7 +66,7 @@ def test_no_clinician_sees_two_patients_at_once(tables: Tables) -> None:
         )
     for consults in busy.values():
         consults.sort()
-        for (_, ended), (started, _) in zip(consults, consults[1:], strict=False):
+        for (_, ended), (started, _) in pairwise(consults):
             assert started >= ended
 
 

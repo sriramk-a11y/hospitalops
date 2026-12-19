@@ -66,7 +66,7 @@ def test_database_shows_the_ortho_spike(conn: psycopg.Connection) -> None:
         """
     ).fetchone()
     assert row is not None
-    assert row[0] > 1.5 * row[1]
+    assert float(row[0]) > 1.5 * float(row[1])
 
 
 def test_pgvector_is_installed(conn: psycopg.Connection) -> None:

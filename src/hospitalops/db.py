@@ -5,7 +5,6 @@ Run with ``python -m hospitalops.db migrate`` or ``python -m hospitalops.db load
 
 import argparse
 from pathlib import Path
-from typing import LiteralString, cast
 
 import psycopg
 from psycopg import sql
@@ -45,7 +44,7 @@ def migrate(conn: psycopg.Connection, directory: Path = MIGRATIONS) -> list[str]
             if done:
                 continue
             # The text comes from our own repository, never from user input.
-            conn.execute(cast(LiteralString, path.read_text(encoding="utf-8")))
+            conn.execute(path.read_text(encoding="utf-8"))
             conn.execute("INSERT INTO app.schema_migrations (name) VALUES (%s)", (path.name,))
         applied.append(path.name)
     return applied
