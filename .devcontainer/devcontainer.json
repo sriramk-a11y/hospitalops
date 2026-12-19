@@ -3,7 +3,8 @@
   "image": "mcr.microsoft.com/devcontainers/python:3-3.13-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:4": {},
-    "ghcr.io/devcontainers/features/node:2": { "version": "24" }
+    "ghcr.io/devcontainers/features/node:2": { "version": "24" },
+    "ghcr.io/devcontainers/features/sshd:1": {}
   },
   "hostRequirements": { "cpus": 2 },
   "postCreateCommand": "pipx install uv==0.14.0",
