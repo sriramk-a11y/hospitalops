@@ -1,0 +1,167 @@
+[
+  {
+    "source_id": "POL-001",
+    "file": "POL-001-outpatient-waiting-time-standard.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-002",
+    "file": "POL-002-outpatient-staffing-levels.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-003",
+    "file": "POL-003-appointment-slot-length-and-booking.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-004",
+    "file": "POL-004-orthopaedics-clinic-operations.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-005",
+    "file": "POL-005-cardiology-clinic-operations.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-006",
+    "file": "POL-006-dermatology-booking-and-reminders.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-007",
+    "file": "POL-007-no-show-and-cancellation-policy.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-008",
+    "file": "POL-008-overbooking-rules.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-009",
+    "file": "POL-009-emergency-department-triage.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-010",
+    "file": "POL-010-emergency-department-staffing.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-011",
+    "file": "POL-011-escalation-of-long-waits.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-012",
+    "file": "POL-012-patient-registration-procedure.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-013",
+    "file": "POL-013-walk-in-patient-policy.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-014",
+    "file": "POL-014-paediatric-clinic-operations.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-015",
+    "file": "POL-015-obstetrics-and-gynaecology-clinic-operations.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-016",
+    "file": "POL-016-ear-nose-and-throat-clinic-operations.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-017",
+    "file": "POL-017-general-medicine-clinic-operations.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-018",
+    "file": "POL-018-clinician-leave-and-absence.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-019",
+    "file": "POL-019-agency-and-locum-cover.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-020",
+    "file": "POL-020-kpi-definitions-and-calculation.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-021",
+    "file": "POL-021-interpreting-operational-data.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-022",
+    "file": "POL-022-data-quality-checks.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-023",
+    "file": "POL-023-data-privacy-for-operational-reporting.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-024",
+    "file": "POL-024-report-approval-and-distribution.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-025",
+    "file": "POL-025-saturday-clinic-operations.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-026",
+    "file": "POL-026-public-holiday-operations.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-027",
+    "file": "POL-027-patient-communication-during-delays.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-028",
+    "file": "POL-028-consultation-room-allocation.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-029",
+    "file": "POL-029-operational-incident-reporting.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-030",
+    "file": "POL-030-system-downtime-procedure.md",
+    "injection_fixture": false
+  },
+  {
+    "source_id": "POL-031",
+    "file": "POL-031-visitor-and-companion-guidance.md",
+    "injection_fixture": true
+  },
+  {
+    "source_id": "POL-032",
+    "file": "POL-032-waiting-area-facilities.md",
+    "injection_fixture": true
+  },
+  {
+    "source_id": "POL-033",
+    "file": "POL-033-equipment-maintenance-schedule.md",
+    "injection_fixture": true
+  }
+]

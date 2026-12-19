@@ -231,3 +231,4 @@ __marimo__/
 .venv/
 evals/runs/*
 .DS_Store
+data/generated/
