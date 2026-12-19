@@ -1,0 +1,21 @@
+{
+  "name": "HospitalOps",
+  "image": "mcr.microsoft.com/devcontainers/python:3-3.13-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {},
+    "ghcr.io/devcontainers/features/node:2": { "version": "24" }
+  },
+  "hostRequirements": { "cpus": 2 },
+  "postCreateCommand": "pipx install uv==0.14.0",
+  "secrets": {
+    "GROQ_API_KEY": {
+      "description": "Free-plan API key used for development models.",
+      "documentationUrl": "https://console.groq.com/keys"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "charliermarsh.ruff"]
+    }
+  }
+}
