@@ -7,7 +7,7 @@ from hospitalops.domain import DATA_FIRST_DAY, DATA_LAST_DAY, DEPARTMENT_NAMES, 
 from hospitalops.graph.planning import MAX_DATA_CALLS, MAX_POLICY_QUERIES, PERIODS
 from hospitalops.graph.state import Passage, ToolResult
 
-PROMPT_VERSION = "m3-4"
+PROMPT_VERSION = "m3-5"
 
 
 def planner_system() -> str:
@@ -40,6 +40,8 @@ Rules:
 - Ask only for what the question needs. A data request with several departments
   becomes one call per department. The plan may make at most {MAX_DATA_CALLS} data calls
   and {MAX_POLICY_QUERIES} policy queries.
+- To compare two periods, always use compare, which returns the change. Never use two
+  value requests for that: the report may only quote numbers that a tool computed.
 - Use compare only with a baseline period. To find which department is highest or
   lowest, use value for all eight departments.
 - When a question asks why something changed, or whether something got better or worse,
@@ -56,7 +58,9 @@ def planner_user(question: str, errors: list[str], last_plan: str | None = None)
     text = f"Question: {question}"
     if errors:
         problems = "\n".join(f"- {error}" for error in errors)
-        text += f"\n\nYour last plan was:\n{last_plan}\n\nIt had these problems. Fix them:\n{problems}"
+        text += (
+            f"\n\nYour last plan was:\n{last_plan}\n\nIt had these problems. Fix them:\n{problems}"
+        )
     return text
 
 
@@ -72,8 +76,12 @@ Use only the evidence you are given:
 Writing rules:
 - findings: what the data shows. Every finding cites at least one tool result. Say how
   large each change is in words (small, moderate or large) as well as in numbers.
+- Never calculate. Do not add, subtract, average or estimate, and do not write "about"
+  or "around" a number. Quote numbers exactly as a tool result gives them, rounded to
+  one decimal place. If a difference you want is not in a result, describe it in words.
 - Every number in findings, hypotheses and policy points must appear in the evidence that
-  claim cites. A number from a policy needs that passage's id.
+  claim cites. A number from a policy needs that passage's id; a number from the data
+  needs that result's id, even in a policy point.
 - hypotheses: possible contributing factors. Say "may" or "is consistent with". Never
   write that one thing caused another: the data is observational.
 - policy_points: what the cited policies say that bears on the question.
