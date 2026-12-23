@@ -9,6 +9,7 @@ import json
 from operator import add
 from typing import Annotated, Any, Literal
 
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from pydantic import BaseModel
 
 from hospitalops.graph.schemas import AnalysisPlan, PolicyQuery, Report
@@ -84,14 +85,32 @@ class AnalysisState(BaseModel):
     usage: Annotated[Usage, add] = Usage()
 
 
-# LangGraph only rebuilds these classes when it reads a checkpoint back.
+# When LangGraph reads a checkpoint back, it rebuilds only the classes on this list.
+# Anything else in a checkpoint is refused, so a tampered checkpoint cannot load other code.
 CHECKPOINT_TYPES = [
-    ("hospitalops.graph.state", name)
-    for name in ("AnalysisState", "ToolCall", "ToolResult", "Passage", "Usage", "RetrievalTask")
-] + [
-    ("hospitalops.graph.schemas", name)
-    for name in ("AnalysisPlan", "DataRequest", "PolicyQuery", "Report", "Claim")
+    *[
+        ("hospitalops.graph.state", name)
+        for name in ("AnalysisState", "ToolCall", "ToolResult", "Passage", "Usage", "RetrievalTask")
+    ],
+    *[
+        ("hospitalops.graph.schemas", name)
+        for name in (
+            "AnalysisPlan",
+            "DataRequest",
+            "PolicyQuery",
+            "Report",
+            "Claim",
+            "Analysis",
+            "Period",
+        )
+    ],
+    ("hospitalops.domain", "Kpi"),
+    ("hospitalops.domain", "Department"),
 ]
+
+
+def checkpoint_serde() -> JsonPlusSerializer:
+    return JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_TYPES)
 
 
 class RetrievalTask(BaseModel):

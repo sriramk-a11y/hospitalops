@@ -26,7 +26,7 @@ from hospitalops.config import Settings
 from hospitalops.graph import nodes
 from hospitalops.graph.llm import ChatModel
 from hospitalops.graph.nodes import Deps, Tools
-from hospitalops.graph.state import CHECKPOINT_TYPES, AnalysisState, RetrievalTask, ToolCall
+from hospitalops.graph.state import AnalysisState, RetrievalTask, ToolCall, checkpoint_serde
 
 tracer = trace.get_tracer("hospitalops.graph")
 
@@ -126,8 +126,9 @@ async def run_graph(
 async def run_with_postgres(
     settings: Settings, model: ChatModel, tools: Tools, thread_id: str, question: str | None
 ) -> RunResult:
-    async with AsyncPostgresSaver.from_conn_string(settings.graph_database_url) as saver:
+    async with AsyncPostgresSaver.from_conn_string(
+        settings.graph_database_url, serde=checkpoint_serde()
+    ) as saver:
         await saver.setup()
-        checkpointer = saver.with_allowlist(CHECKPOINT_TYPES)
-        graph = build_graph(checkpointer)
+        graph = build_graph(saver)
         return await run_graph(graph, Deps(model, tools, settings), thread_id, question)

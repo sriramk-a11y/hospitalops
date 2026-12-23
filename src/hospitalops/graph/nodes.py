@@ -6,9 +6,9 @@ can pass fakes.
 """
 
 import functools
-from collections.abc import Awaitable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from langgraph.runtime import Runtime
 from opentelemetry import trace
@@ -53,23 +53,15 @@ class Deps:
 type Update = dict[str, Any]
 
 
-class Step[S](Protocol):
-    """A step as LangGraph calls it: the state, and the runtime as a keyword."""
-
-    __name__: str
-
-    def __call__(self, state: S, *, runtime: Runtime[Deps]) -> Awaitable[Update]: ...
-
-
-def traced[S](step: Step[S]) -> Step[S]:
+def traced[F: Callable[..., Awaitable[Update]]](step: F) -> F:
     """Wrap a step in a span named after it."""
 
     @functools.wraps(step)
-    async def run(state: S, *, runtime: Runtime[Deps]) -> Update:
+    async def run(state: Any, *, runtime: Runtime[Deps]) -> Update:
         with tracer.start_as_current_span(f"step {step.__name__}"):
             return await step(state, runtime=runtime)
 
-    return run
+    return cast(F, run)
 
 
 def over_budget(usage: Usage, settings: Settings, tokens_needed: int) -> str | None:
@@ -78,7 +70,8 @@ def over_budget(usage: Usage, settings: Settings, tokens_needed: int) -> str | N
     if usage.tokens + tokens_needed > settings.max_tokens_per_run:
         return (
             f"the next model call needs about {tokens_needed} tokens and the run has "
-            f"{settings.max_tokens_per_run - usage.tokens} of its {settings.max_tokens_per_run} left"
+            f"{settings.max_tokens_per_run - usage.tokens} of its "
+            f"{settings.max_tokens_per_run} left"
         )
     return None
 

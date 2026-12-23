@@ -13,7 +13,7 @@ from hospitalops.config import Settings
 from hospitalops.graph.build import RunResult, build_graph, run_graph
 from hospitalops.graph.llm import Role, ScriptedModel
 from hospitalops.graph.nodes import Deps
-from hospitalops.graph.state import CHECKPOINT_TYPES
+from hospitalops.graph.state import checkpoint_serde
 from tests.fakes import ORTHO_PLAN, FakeTools, honest_writer, plan, scripted
 
 pytestmark = pytest.mark.anyio
@@ -40,7 +40,7 @@ async def run(
     **settings: Any,
 ) -> RunResult:
     deps = Deps(model, tools or FakeTools(), Settings(otel_exporter_otlp_endpoint="", **settings))
-    graph = build_graph(InMemorySaver().with_allowlist(CHECKPOINT_TYPES))
+    graph = build_graph(InMemorySaver(serde=checkpoint_serde()))
     return await run_graph(graph, deps, "thread-1", question)
 
 

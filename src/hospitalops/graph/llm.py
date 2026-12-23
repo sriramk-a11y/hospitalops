@@ -146,6 +146,15 @@ class OpenAICompatibleModel:
 Responder = Callable[[str, str], BaseModel | dict[str, Any]]
 
 
+def fixed(answer: dict[str, Any]) -> Responder:
+    """A responder that gives the same answer every time."""
+
+    def respond(system: str, user: str) -> dict[str, Any]:
+        return answer
+
+    return respond
+
+
 class ScriptedModel:
     """A fake model for tests: each role answers with a function of the prompts."""
 
@@ -156,8 +165,8 @@ class ScriptedModel:
     @classmethod
     def from_file(cls, path: Path) -> "ScriptedModel":
         """Fixed answers from a JSON file with "planner" and "writer" keys."""
-        answers = json.loads(path.read_text())
-        return cls({Role(role): (lambda s, u, a=answer: a) for role, answer in answers.items()})
+        answers: dict[str, dict[str, Any]] = json.loads(path.read_text())
+        return cls({Role(role): fixed(answer) for role, answer in answers.items()})
 
     async def structured[T: BaseModel](
         self, role: Role, system: str, user: str, schema: type[T]

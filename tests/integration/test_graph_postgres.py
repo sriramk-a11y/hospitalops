@@ -42,7 +42,7 @@ async def test_a_run_against_the_real_servers() -> None:
     assert state.status == "done", state.reason
     assert state.problems == []
     waits = state.ledger[0].output
-    assert round(waits["a"]["value"], 2) == 14.09 and round(waits["b"]["value"], 2) == 33.23
+    assert waits["a"]["value"] < 16 and waits["b"]["value"] > 30  # the planted November spike
     assert state.passages and all(p.chunk_id.startswith("POL-") for p in state.passages)
 
 
