@@ -8,6 +8,9 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
+# The synthetic data covers these days. A test checks they match the generator.
+DATA_FIRST_DAY = date(2026, 9, 2)
+DATA_LAST_DAY = date(2026, 11, 30)
 MAX_PERIOD_DAYS = 366
 MIN_RECORDS = 30  # POL-020: do not compare fewer than 30 visits
 
@@ -21,6 +24,18 @@ class Department(StrEnum):
     OBGYN = "OBGYN"
     ENT = "ENT"
     ED = "ED"
+
+
+DEPARTMENT_NAMES = {
+    Department.GENMED: "General Medicine",
+    Department.ORTHO: "Orthopaedics",
+    Department.CARDIO: "Cardiology",
+    Department.PAEDS: "Paediatrics",
+    Department.DERM: "Dermatology",
+    Department.OBGYN: "Obstetrics and Gynaecology",
+    Department.ENT: "Ear, Nose and Throat",
+    Department.ED: "Emergency",
+}
 
 
 class Kpi(StrEnum):

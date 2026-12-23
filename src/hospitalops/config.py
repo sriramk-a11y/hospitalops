@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,7 +17,28 @@ class Settings(BaseSettings):
     # One read-only role for each kind of data.
     ops_database_url: str = "postgresql://ro_ops:devpassword@localhost:5432/hospitalops"
     kb_database_url: str = "postgresql://ro_kb:devpassword@localhost:5432/hospitalops"
+    # The workflow's checkpoints. This role can write only to the graph schema.
+    graph_database_url: str = "postgresql://rw_graph:devpassword@localhost:5432/hospitalops"
     embed_model: str = "BAAI/bge-small-en-v1.5"
+
+    # Models. The key comes from a Codespaces secret, never from a file in the repo.
+    llm_base_url: str = "https://api.groq.com/openai/v1"
+    groq_api_key: SecretStr | None = None
+    planner_model: str = "openai/gpt-oss-20b"
+    writer_model: str = "openai/gpt-oss-120b"
+    reasoning_effort: str = "low"
+    # Groq free plan limits for each model (checked 2026-12-23).
+    requests_per_minute: int = 10
+    tokens_per_minute: int = 8000
+
+    # Budgets for one run.
+    max_tool_calls_per_run: int = 25
+    max_tokens_per_run: int = 20000
+    max_model_calls_per_run: int = 6
+    max_run_seconds: float = 180
+
+    # Tracing. An empty endpoint turns tracing off.
+    otel_exporter_otlp_endpoint: str = "http://localhost:4317"
 
 
 @lru_cache
