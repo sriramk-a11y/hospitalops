@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from hospitalops.graph.schemas import AnalysisPlan, PolicyQuery, Report
 
-Status = Literal["running", "refused", "planning_failed", "budget_spent", "done"]
+Status = Literal["running", "refused", "planning_failed", "budget_spent", "failed", "done"]
 
 
 class ToolCall(BaseModel):
@@ -75,8 +75,26 @@ class AnalysisState(BaseModel):
     planner_attempts: int = 0
     calls: list[ToolCall] = []
     queries: list[PolicyQuery] = []
+    # Parallel steps add to these two; collect_evidence then puts the results in plan order.
     tool_results: Annotated[list[ToolResult], add] = []
     passages: Annotated[list[Passage], add] = []
+    ledger: list[ToolResult] = []
     draft: Report | None = None
     problems: list[str] = []  # what the final checks found
     usage: Annotated[Usage, add] = Usage()
+
+
+# LangGraph only rebuilds these classes when it reads a checkpoint back.
+CHECKPOINT_TYPES = [
+    ("hospitalops.graph.state", name)
+    for name in ("AnalysisState", "ToolCall", "ToolResult", "Passage", "Usage", "RetrievalTask")
+] + [
+    ("hospitalops.graph.schemas", name)
+    for name in ("AnalysisPlan", "DataRequest", "PolicyQuery", "Report", "Claim")
+]
+
+
+class RetrievalTask(BaseModel):
+    """The input of the retrieval step, sent alongside the tool calls."""
+
+    queries: list[PolicyQuery]
