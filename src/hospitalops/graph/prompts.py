@@ -7,7 +7,7 @@ from hospitalops.domain import DATA_FIRST_DAY, DATA_LAST_DAY, DEPARTMENT_NAMES, 
 from hospitalops.graph.planning import MAX_DATA_CALLS, MAX_POLICY_QUERIES, PERIODS
 from hospitalops.graph.state import Passage, ToolResult
 
-PROMPT_VERSION = "m3-5"
+PROMPT_VERSION = "m3-6"
 
 
 def planner_system() -> str:
@@ -37,6 +37,8 @@ Analyses:
 - by_hour: visits and average wait for each hour of arrival.
 
 Rules:
+- Always request the KPI the question is about (for waits, avg_wait_min), then any
+  KPIs that could explain it.
 - Ask only for what the question needs. A data request with several departments
   becomes one call per department. The plan may make at most {MAX_DATA_CALLS} data calls
   and {MAX_POLICY_QUERIES} policy queries.
