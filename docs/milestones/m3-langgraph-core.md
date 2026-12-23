@@ -70,7 +70,7 @@ The test `test_a_killed_run_resumes_without_repeating_finished_calls` proves it.
 
 ## Results
 
-All 91 tests pass, and ruff and mypy are clean. CI never calls Groq: the graph tests use a scripted fake model.
+All 93 tests pass, and ruff and mypy are clean. CI never calls Groq: the graph tests use a scripted fake model.
 
 [The latest golden run](../../evals/runs/golden-summary.md) passed all 10 questions. Each answered question used 2 model calls and 2,500 to 5,400 tokens, and took 6 to 11 seconds.
 
