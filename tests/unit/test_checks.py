@@ -36,9 +36,10 @@ def test_accepted_questions(question: str) -> None:
     assert refusal(question) is None
 
 
-def test_numbers_skip_dates_and_keep_decimals() -> None:
+def test_numbers_skip_dates_and_ids_and_keep_decimals() -> None:
     text = "From 2026-10-01 the wait rose from 14.1 to 33.2 minutes (+135.9%), 1,204 visits."
     assert list(numbers_in(text)) == [(14.1, 1), (33.2, 1), (135.9, 1), (1204.0, 0)]
+    assert list(numbers_in("POL-001#2 and T-867eb3f7 say 20 minutes")) == [(20.0, 0)]
 
 
 def result(call_id: str, output: object) -> ToolResult:
@@ -59,11 +60,17 @@ def report(*findings: Claim, policy: list[Claim] | None = None) -> Report:
 def test_report_checks() -> None:
     results = [result("T-1", {"a": {"value": 14.0941}, "b": {"value": 33.2291}, "change": 19.135})]
     passages = [
-        Passage(chunk_id="POL-001#1", source_id="POL-001", title="t", section="s", content="c")
+        Passage(
+            chunk_id="POL-001#1",
+            source_id="POL-001",
+            title="t",
+            section="s",
+            content="The average wait should be 20 minutes or less.",
+        )
     ]
     good = report(
         Claim(text="Waits rose from 14.1 to 33.2 minutes, up 19.1.", evidence=["T-1"]),
-        policy=[Claim(text="The standard applies.", evidence=["POL-001#1"])],
+        policy=[Claim(text="POL-001#1 sets a 20 minute standard.", evidence=["POL-001#1"])],
     )
     assert check_report(good, results, passages) == []
     bad = report(

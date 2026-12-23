@@ -9,7 +9,7 @@ from hospitalops.graph.llm import Role, ScriptedModel
 from hospitalops.graph.schemas import AnalysisPlan, Claim, Report
 from hospitalops.graph.tools import ToolFailed
 
-ORTHO_PLAN = {
+ORTHO_PLAN: dict[str, Any] = {
     "out_of_scope": "",
     "data_requests": [
         {

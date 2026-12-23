@@ -12,7 +12,7 @@ from tests.fakes import ORTHO_PLAN, plan
 
 
 def request(**changes: Any) -> dict[str, Any]:
-    return dict(ORTHO_PLAN["data_requests"][0]) | changes  # type: ignore[index]
+    return dict(ORTHO_PLAN["data_requests"][0]) | changes
 
 
 def test_domain_matches_the_generator() -> None:

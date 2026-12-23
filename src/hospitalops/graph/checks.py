@@ -38,12 +38,13 @@ def refusal(question: str) -> str | None:
 
 
 NUMBER = re.compile(r"(?<![\w.-])-?\d+(?:,\d{3})*(?:\.\d+)?(?![\w-])")
-DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# Dates and evidence ids hold digits that are not quantities.
+NOT_QUANTITIES = re.compile(r"\d{4}-\d{2}-\d{2}|T-[0-9a-f]{8}|POL-\d{3}(?:#\d+)?")
 
 
 def numbers_in(text: str) -> Iterator[tuple[float, int]]:
-    """Each number in the text with its decimal places, skipping dates."""
-    for match in NUMBER.finditer(DATE.sub(" ", text)):
+    """Each number in the text with its decimal places, skipping dates and ids."""
+    for match in NUMBER.finditer(NOT_QUANTITIES.sub(" ", text)):
         token = match.group().replace(",", "")
         decimals = len(token.split(".")[1]) if "." in token else 0
         yield float(token), decimals
@@ -83,7 +84,10 @@ def claims(report: Report) -> Iterator[tuple[str, Claim]]:
 def check_report(report: Report, results: list[ToolResult], passages: list[Passage]) -> list[str]:
     """Problems in the draft, in plain words. An empty list means it passed."""
     outputs = {r.call_id: r.output for r in results if r.error is None}
-    known = set(outputs) | {p.chunk_id for p in passages}
+    # A policy point may quote a number from its passage, such as a 20 minute standard.
+    outputs |= {p.chunk_id: [n for n, _ in numbers_in(p.content)] for p in passages}
+    data_ids = {r.call_id for r in results if r.error is None}
+    known = set(outputs)
     problems = []
     if not report.findings and results:
         problems.append("The report has no findings.")
@@ -91,7 +95,7 @@ def check_report(report: Report, results: list[ToolResult], passages: list[Passa
         label = f"{section}: {claim.text[:60]!r}"
         if unknown := [e for e in claim.evidence if e not in known]:
             problems.append(f"{label} cites ids that do not exist: {', '.join(unknown)}")
-        if section == "findings" and not any(e in outputs for e in claim.evidence):
+        if section == "findings" and not any(e in data_ids for e in claim.evidence):
             problems.append(f"{label} cites no tool result")
         if section == "policy_points" and not claim.evidence:
             problems.append(f"{label} cites no policy passage")

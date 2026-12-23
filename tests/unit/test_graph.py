@@ -85,7 +85,7 @@ async def test_the_planner_can_decline() -> None:
 
 
 async def test_a_bad_plan_is_sent_back_with_its_errors() -> None:
-    bad = plan(data_requests=[dict(ORTHO_PLAN["data_requests"][0], baseline="none")])  # type: ignore[index]
+    bad = plan(data_requests=[dict(ORTHO_PLAN["data_requests"][0], baseline="none")])
     model = scripted(bad, plan())
     state = (await run("Why did Orthopaedics waits go up?", model)).state
     assert state.status == "done"
