@@ -63,9 +63,15 @@ def build_graph(
     # call is not retried: run_tool records that as a gap.
     retry = RetryPolicy(max_attempts=3, initial_interval=1.0)
     # These two receive a Send payload, not the state. LangGraph reads the payload's type
-    # (ToolCall, RetrievalTask) from the type hint of each step's first argument.
-    graph.add_node("run_tool", nodes.run_tool, retry_policy=retry, timeout=60)
-    graph.add_node("retrieve_knowledge", nodes.retrieve_knowledge, retry_policy=retry, timeout=60)
+    # (ToolCall, RetrievalTask) from the type hint of each step's first argument. Its type
+    # stubs do not cover a step whose input differs from the state, hence the ignores.
+    graph.add_node("run_tool", nodes.run_tool, retry_policy=retry, timeout=60)  # type: ignore[call-overload]
+    graph.add_node(
+        "retrieve_knowledge",
+        nodes.retrieve_knowledge,  # type: ignore[call-overload]
+        retry_policy=retry,
+        timeout=60,
+    )
     graph.add_node("collect_evidence", nodes.collect_evidence)
     graph.add_node("analyst_writer", nodes.analyst_writer, timeout=180)
     graph.add_node("finish", nodes.finish)
