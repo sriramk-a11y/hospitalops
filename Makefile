@@ -1,4 +1,4 @@
-.PHONY: up down data seed lint test test-unit check
+.PHONY: up down data seed eval-retrieval lint test test-unit check
 
 up: ## Start Postgres and Jaeger and wait until Postgres is ready
 	docker compose up -d --wait
@@ -12,6 +12,10 @@ data: ## Write the synthetic CSV files to data/generated
 seed: data ## Apply migrations and load the synthetic data
 	uv run python -m hospitalops.db migrate
 	uv run python -m hospitalops.db load
+	uv run python -m hospitalops.knowledge
+
+eval-retrieval: ## Measure policy search on the labelled questions
+	uv run python -m evals.retrieval
 
 lint:
 	uv run ruff check .
