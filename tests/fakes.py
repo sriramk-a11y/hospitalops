@@ -10,22 +10,22 @@ from hospitalops.graph.schemas import AnalysisPlan, Claim, Report
 from hospitalops.graph.tools import ToolFailed
 
 ORTHO_PLAN = {
-    "out_of_scope": None,
+    "out_of_scope": "",
     "data_requests": [
         {
             "analysis": "compare",
             "kpi": kpi,
             "departments": ["ORTHO"],
             "period": "november",
-            "start": None,
-            "end": None,
+            "start": "",
+            "end": "",
             "baseline": "october",
-            "baseline_start": None,
-            "baseline_end": None,
+            "baseline_start": "",
+            "baseline_end": "",
         }
         for kpi in ("avg_wait_min", "staff_on_shift", "visits")
     ],
-    "policy_queries": [{"text": "outpatient waiting time standard", "department": None}],
+    "policy_queries": [{"text": "outpatient waiting time standard", "department": "ALL"}],
 }
 
 

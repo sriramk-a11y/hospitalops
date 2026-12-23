@@ -44,16 +44,16 @@ class CheckedPlan:
 
 
 def resolve(
-    period: Period | None, start: str | None, end: str | None, what: str, errors: list[str]
+    period: Period, start: str, end: str, what: str, errors: list[str]
 ) -> tuple[date, date] | None:
     """The first and last day of a period, or None after adding an error."""
-    if period is None:
+    if period is Period.NONE:
         errors.append(f"{what}: a period is required")
         return None
     if period is not Period.CUSTOM:
         return PERIODS[period]
     try:
-        first, last = date.fromisoformat(start or ""), date.fromisoformat(end or "")
+        first, last = date.fromisoformat(start), date.fromisoformat(end)
     except ValueError:
         errors.append(f"{what}: a custom period needs start and end dates as YYYY-MM-DD")
         return None

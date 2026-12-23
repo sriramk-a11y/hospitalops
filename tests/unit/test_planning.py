@@ -1,10 +1,12 @@
 """Plan checking: the code that stands between the Planner and the MCP tools."""
 
+import json
 from typing import Any
 
 from data.generator.scenario import DEPARTMENTS, FIRST_DAY, LAST_DAY
 from hospitalops.domain import DATA_FIRST_DAY, DATA_LAST_DAY, DEPARTMENT_NAMES
 from hospitalops.graph.planning import MAX_DATA_CALLS, check_plan
+from hospitalops.graph.schemas import AnalysisPlan, Report, Scope
 from hospitalops.graph.state import ToolCall
 from tests.fakes import ORTHO_PLAN, plan
 
@@ -18,6 +20,17 @@ def test_domain_matches_the_generator() -> None:
     assert {d.code: d.name for d in DEPARTMENTS} == {
         k.value: v for k, v in DEPARTMENT_NAMES.items()
     }
+
+
+def test_policy_scopes_are_the_departments_and_all() -> None:
+    assert {s.value for s in Scope} == {d.value for d in DEPARTMENT_NAMES} | {"ALL"}
+
+
+def test_the_plan_schema_has_no_type_choices() -> None:
+    # Groq's strict mode refuses anyOf and oneOf, so the schema must not contain them.
+    text = json.dumps(AnalysisPlan.model_json_schema())
+    assert "anyOf" not in text and "oneOf" not in text
+    assert "anyOf" not in json.dumps(Report.model_json_schema())
 
 
 def test_a_good_plan_becomes_calls_and_queries() -> None:
@@ -52,7 +65,7 @@ def test_every_department_and_duplicates() -> None:
 def test_custom_periods_must_be_inside_the_data() -> None:
     outside = request(analysis="value", period="custom", start="2026-08-01", end="2026-09-30")
     backwards = request(analysis="value", period="custom", start="2026-11-10", end="2026-11-01")
-    missing = request(analysis="value", period="custom", start=None, end=None)
+    missing = request(analysis="value", period="custom", start="", end="")
     errors = check_plan(plan(data_requests=[outside, backwards, missing]), 25).errors
     assert len(errors) == 3
     assert "covers only 2026-09-02 to 2026-11-30" in errors[0]
@@ -61,7 +74,7 @@ def test_custom_periods_must_be_inside_the_data() -> None:
 
 
 def test_compare_needs_a_different_baseline() -> None:
-    none = request(baseline=None)
+    none = request(baseline="none")
     same = request(baseline="november")
     errors = check_plan(plan(data_requests=[none, same]), 25).errors
     assert any("baseline: a period is required" in e for e in errors)

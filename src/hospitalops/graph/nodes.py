@@ -18,7 +18,7 @@ from hospitalops.graph.checks import check_report, refusal
 from hospitalops.graph.llm import ChatModel, ModelFailed, Role, estimate_tokens
 from hospitalops.graph.planning import check_plan
 from hospitalops.graph.prompts import WRITER_SYSTEM, planner_system, planner_user, writer_user
-from hospitalops.graph.schemas import AnalysisPlan, Report
+from hospitalops.graph.schemas import AnalysisPlan, Report, Scope
 from hospitalops.graph.state import (
     AnalysisState,
     Passage,
@@ -135,7 +135,7 @@ async def retrieve_knowledge(task: RetrievalTask, *, runtime: Runtime[Deps]) -> 
     gaps: list[ToolResult] = []
     for query in task.queries:
         arguments = {"question": query.text, "k": str(PASSAGES_PER_QUERY)}
-        if query.department:
+        if query.department is not Scope.ALL:
             arguments["department"] = query.department.value
         call = ToolCall.create("search_policies", arguments)
         try:

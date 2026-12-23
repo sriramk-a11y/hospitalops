@@ -7,7 +7,7 @@ from hospitalops.domain import DATA_FIRST_DAY, DATA_LAST_DAY, DEPARTMENT_NAMES, 
 from hospitalops.graph.planning import MAX_DATA_CALLS, MAX_POLICY_QUERIES, PERIODS
 from hospitalops.graph.state import Passage, ToolResult
 
-PROMPT_VERSION = "m3-1"
+PROMPT_VERSION = "m3-2"
 
 
 def planner_system() -> str:
@@ -45,6 +45,8 @@ Rules:
 - Add policy queries when a policy could matter, such as a standard the KPI is held to.
 - If the question is about individual patients or staff, or cannot be answered from
   these KPIs and policies, set out_of_scope to the reason and leave the lists empty.
+  Otherwise set out_of_scope to an empty string.
+- Leave unused text fields empty and set an unused baseline to none.
 """
 
 

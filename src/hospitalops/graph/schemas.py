@@ -1,7 +1,8 @@
 """What the two models must return: the Planner's AnalysisPlan and the Writer's Report.
 
-Both are sent to the model as a strict JSON schema, so every field is required and a
-missing value is written as null. Groq's strict mode needs exactly that.
+Both are sent to the model as a strict JSON schema, so every field is required. Groq's
+strict mode also refuses a choice between types (such as "an enum or null"), so an unused
+value is an empty string or a "none" member instead of null.
 """
 
 from enum import StrEnum
@@ -31,6 +32,21 @@ class Period(StrEnum):
     OCTOBER = "october"
     NOVEMBER = "november"
     CUSTOM = "custom"  # use the start and end dates
+    NONE = "none"  # only for a baseline that is not needed
+
+
+class Scope(StrEnum):
+    """Where to search policies: one department, or ALL. A test keeps it in step."""
+
+    GENMED = "GENMED"
+    ORTHO = "ORTHO"
+    CARDIO = "CARDIO"
+    PAEDS = "PAEDS"
+    DERM = "DERM"
+    OBGYN = "OBGYN"
+    ENT = "ENT"
+    ED = "ED"
+    ALL = "ALL"
 
 
 class DataRequest(Strict):
@@ -38,24 +54,24 @@ class DataRequest(Strict):
     kpi: Kpi = Field(description="For by_hour, use avg_wait_min.")
     departments: list[Department] = Field(description="List all eight for every department.")
     period: Period
-    start: str | None = Field(description="YYYY-MM-DD, only when period is custom, else null.")
-    end: str | None = Field(description="YYYY-MM-DD, only when period is custom, else null.")
-    baseline: Period | None = Field(
-        description="Only for compare: the earlier period to compare against, else null."
+    start: str = Field(description="YYYY-MM-DD when period is custom, else empty.")
+    end: str = Field(description="YYYY-MM-DD when period is custom, else empty.")
+    baseline: Period = Field(
+        description="For compare: the earlier period to compare against. Otherwise none."
     )
-    baseline_start: str | None = Field(description="Only for a custom baseline, else null.")
-    baseline_end: str | None = Field(description="Only for a custom baseline, else null.")
+    baseline_start: str = Field(description="YYYY-MM-DD for a custom baseline, else empty.")
+    baseline_end: str = Field(description="YYYY-MM-DD for a custom baseline, else empty.")
 
 
 class PolicyQuery(Strict):
     text: str = Field(description="A short search query about hospital policy.")
-    department: Department | None = Field(description="Limit to one department, or null.")
+    department: Scope = Field(description="One department, or ALL for every policy.")
 
 
 class AnalysisPlan(Strict):
-    out_of_scope: str | None = Field(
+    out_of_scope: str = Field(
         description="If the question cannot be answered from operations data and policies, "
-        "say why. Otherwise null."
+        "say why. Otherwise empty."
     )
     data_requests: list[DataRequest]
     policy_queries: list[PolicyQuery]

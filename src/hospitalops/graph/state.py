@@ -102,6 +102,7 @@ CHECKPOINT_TYPES = [
             "Claim",
             "Analysis",
             "Period",
+            "Scope",
         )
     ],
     ("hospitalops.domain", "Kpi"),
