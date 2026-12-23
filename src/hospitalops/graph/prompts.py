@@ -7,7 +7,7 @@ from hospitalops.domain import DATA_FIRST_DAY, DATA_LAST_DAY, DEPARTMENT_NAMES, 
 from hospitalops.graph.planning import MAX_DATA_CALLS, MAX_POLICY_QUERIES, PERIODS
 from hospitalops.graph.state import Passage, ToolResult
 
-PROMPT_VERSION = "m3-2"
+PROMPT_VERSION = "m3-3"
 
 
 def planner_system() -> str:
@@ -40,8 +40,8 @@ Rules:
 - Ask only for what the question needs. A data request with several departments
   becomes one call per department. The plan may make at most {MAX_DATA_CALLS} data calls
   and {MAX_POLICY_QUERIES} policy queries.
-- When a question asks why something changed, include the KPIs that could explain it,
-  such as staff_on_shift and visits, compared over the same periods.
+- When a question asks why something changed, or whether something got better or worse,
+  also compare visits (demand) and staff_on_shift (capacity) over the same periods.
 - Add policy queries when a policy could matter, such as a standard the KPI is held to.
 - If the question is about individual patients or staff, or cannot be answered from
   these KPIs and policies, set out_of_scope to the reason and leave the lists empty.
@@ -68,7 +68,10 @@ Use only the evidence you are given:
 - A tool result with an error is a gap in the evidence. Mention it in limitations.
 
 Writing rules:
-- findings: what the data shows. Every finding cites at least one tool result.
+- findings: what the data shows. Every finding cites at least one tool result. Say how
+  large each change is in words (small, moderate or large) as well as in numbers.
+- Every number in findings, hypotheses and policy points must appear in the evidence that
+  claim cites. A number from a policy needs that passage's id.
 - hypotheses: possible contributing factors. Say "may" or "is consistent with". Never
   write that one thing caused another: the data is observational.
 - policy_points: what the cited policies say that bears on the question.

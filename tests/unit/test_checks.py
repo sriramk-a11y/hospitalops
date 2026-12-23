@@ -39,7 +39,7 @@ def test_accepted_questions(question: str) -> None:
 def test_numbers_skip_dates_and_ids_and_keep_decimals() -> None:
     text = "From 2026-10-01 the wait rose from 14.1 to 33.2 minutes (+135.9%), 1,204 visits."
     assert list(numbers_in(text)) == [(14.1, 1), (33.2, 1), (135.9, 1), (1204.0, 0)]
-    assert list(numbers_in("POL-001#2 and T-867eb3f7 say 20 minutes")) == [(20.0, 0)]
+    assert list(numbers_in("POL-001#2 and T-867eb3f7 say 20 minutes in 2026")) == [(20.0, 0)]
 
 
 def result(call_id: str, output: object) -> ToolResult:
@@ -73,6 +73,8 @@ def test_report_checks() -> None:
         policy=[Claim(text="POL-001#1 sets a 20 minute standard.", evidence=["POL-001#1"])],
     )
     assert check_report(good, results, passages) == []
+    target = Claim(text="Book follow-ups within 7 days.", evidence=["T-1"])
+    assert check_report(good.model_copy(update={"recommendations": [target]}), results, passages) == []
     bad = report(
         Claim(text="Waits rose to 40.5 minutes.", evidence=["T-1"]),
         Claim(text="Staffing fell.", evidence=["T-9"]),

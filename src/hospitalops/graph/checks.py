@@ -38,8 +38,11 @@ def refusal(question: str) -> str | None:
 
 
 NUMBER = re.compile(r"(?<![\w.-])-?\d+(?:,\d{3})*(?:\.\d+)?(?![\w-])")
-# Dates and evidence ids hold digits that are not quantities.
-NOT_QUANTITIES = re.compile(r"\d{4}-\d{2}-\d{2}|T-[0-9a-f]{8}|POL-\d{3}(?:#\d+)?")
+# Dates, years and evidence ids hold digits that are not quantities.
+NOT_QUANTITIES = re.compile(r"\d{4}-\d{2}-\d{2}|\b20\d\d\b|T-[0-9a-f]{8}|POL-\d{3}(?:#\d+)?")
+# Statements of fact must match their evidence. Recommendations are proposals, so a
+# target such as "within 7 days" is allowed there.
+CHECKED_SECTIONS = ("findings", "hypotheses", "policy_points")
 
 
 def numbers_in(text: str) -> Iterator[tuple[float, int]]:
@@ -99,6 +102,8 @@ def check_report(report: Report, results: list[ToolResult], passages: list[Passa
             problems.append(f"{label} cites no tool result")
         if section == "policy_points" and not claim.evidence:
             problems.append(f"{label} cites no policy passage")
+        if section not in CHECKED_SECTIONS:
+            continue
         cited = [v for e in claim.evidence if e in outputs for v in leaves(outputs[e])]
         for number, decimals in numbers_in(claim.text):
             if not matches(number, decimals, cited):

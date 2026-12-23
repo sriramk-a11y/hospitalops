@@ -73,8 +73,7 @@ def cli(*args: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
 
 def test_a_killed_run_resumes_without_repeating_finished_calls(tmp_path: Path) -> None:
     requests = [
-        dict(request, departments=["ORTHO", "CARDIO"])
-        for request in ORTHO_PLAN["data_requests"]
+        dict(request, departments=["ORTHO", "CARDIO"]) for request in ORTHO_PLAN["data_requests"]
     ]
     script = tmp_path / "model.json"
     script.write_text(
