@@ -26,7 +26,7 @@ from hospitalops.config import Settings
 from hospitalops.graph import nodes
 from hospitalops.graph.llm import ChatModel
 from hospitalops.graph.nodes import Deps, Tools
-from hospitalops.graph.state import AnalysisState, RetrievalTask, ToolCall, checkpoint_serde
+from hospitalops.graph.state import AnalysisState, RetrievalTask, checkpoint_serde
 
 tracer = trace.get_tracer("hospitalops.graph")
 
@@ -62,16 +62,10 @@ def build_graph(
     # Retry only unexpected failures such as a dropped connection. A tool that refuses the
     # call is not retried: run_tool records that as a gap.
     retry = RetryPolicy(max_attempts=3, initial_interval=1.0)
-    graph.add_node(
-        "run_tool", nodes.run_tool, input_schema=ToolCall, retry_policy=retry, timeout=60
-    )
-    graph.add_node(
-        "retrieve_knowledge",
-        nodes.retrieve_knowledge,
-        input_schema=RetrievalTask,
-        retry_policy=retry,
-        timeout=60,
-    )
+    # These two receive a Send payload, not the state. LangGraph reads the payload's type
+    # (ToolCall, RetrievalTask) from the type hint of each step's first argument.
+    graph.add_node("run_tool", nodes.run_tool, retry_policy=retry, timeout=60)
+    graph.add_node("retrieve_knowledge", nodes.retrieve_knowledge, retry_policy=retry, timeout=60)
     graph.add_node("collect_evidence", nodes.collect_evidence)
     graph.add_node("analyst_writer", nodes.analyst_writer, timeout=180)
     graph.add_node("finish", nodes.finish)
