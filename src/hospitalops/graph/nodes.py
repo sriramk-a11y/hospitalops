@@ -6,7 +6,7 @@ can pass fakes.
 """
 
 import functools
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -53,15 +53,21 @@ class Deps:
 type Update = dict[str, Any]
 
 
-def traced[S](
-    step: Callable[[S, Runtime[Deps]], Awaitable[Update]],
-) -> Callable[[S, Runtime[Deps]], Awaitable[Update]]:
+class Step[S](Protocol):
+    """A step as LangGraph calls it: the state, and the runtime as a keyword."""
+
+    __name__: str
+
+    def __call__(self, state: S, *, runtime: Runtime[Deps]) -> Awaitable[Update]: ...
+
+
+def traced[S](step: Step[S]) -> Step[S]:
     """Wrap a step in a span named after it."""
 
     @functools.wraps(step)
-    async def run(state: S, runtime: Runtime[Deps]) -> Update:
+    async def run(state: S, *, runtime: Runtime[Deps]) -> Update:
         with tracer.start_as_current_span(f"step {step.__name__}"):
-            return await step(state, runtime)
+            return await step(state, runtime=runtime)
 
     return run
 
@@ -78,14 +84,14 @@ def over_budget(usage: Usage, settings: Settings, tokens_needed: int) -> str | N
 
 
 @traced
-async def input_guard(state: AnalysisState, runtime: Runtime[Deps]) -> Update:
+async def input_guard(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
     if reason := refusal(state.question):
         return {"status": "refused", "reason": reason}
     return {}
 
 
 @traced
-async def planner(state: AnalysisState, runtime: Runtime[Deps]) -> Update:
+async def planner(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
     deps = runtime.context
     system, user = planner_system(), planner_user(state.question, state.plan_errors)
     if reason := over_budget(state.usage, deps.settings, estimate_tokens(system, user) + 1500):
@@ -98,7 +104,7 @@ async def planner(state: AnalysisState, runtime: Runtime[Deps]) -> Update:
 
 
 @traced
-async def validate_plan(state: AnalysisState, runtime: Runtime[Deps]) -> Update:
+async def validate_plan(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
     if state.plan is None:
         return {"status": "planning_failed", "reason": "The planner returned no plan."}
     if state.plan.out_of_scope:
@@ -117,7 +123,7 @@ async def validate_plan(state: AnalysisState, runtime: Runtime[Deps]) -> Update:
 
 
 @traced
-async def run_tool(call: ToolCall, runtime: Runtime[Deps]) -> Update:
+async def run_tool(call: ToolCall, *, runtime: Runtime[Deps]) -> Update:
     """One data call. A refused call becomes a gap in the evidence, not a crash."""
     result = ToolResult(call_id=call.call_id, tool=call.tool, arguments=call.arguments)
     try:
@@ -130,7 +136,7 @@ async def run_tool(call: ToolCall, runtime: Runtime[Deps]) -> Update:
 
 
 @traced
-async def retrieve_knowledge(task: RetrievalTask, runtime: Runtime[Deps]) -> Update:
+async def retrieve_knowledge(task: RetrievalTask, *, runtime: Runtime[Deps]) -> Update:
     """Search the policies for each query, then keep the best passages across queries."""
     ranked: list[list[Passage]] = []
     gaps: list[ToolResult] = []
@@ -163,7 +169,7 @@ async def retrieve_knowledge(task: RetrievalTask, runtime: Runtime[Deps]) -> Upd
 
 
 @traced
-async def collect_evidence(state: AnalysisState, runtime: Runtime[Deps]) -> Update:
+async def collect_evidence(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
     """Put the results in plan order, so the report reads the same on every run."""
     order = {call.call_id: number for number, call in enumerate(state.calls)}
     ledger = sorted(state.tool_results, key=lambda r: (order.get(r.call_id, len(order)), r.call_id))
@@ -171,7 +177,7 @@ async def collect_evidence(state: AnalysisState, runtime: Runtime[Deps]) -> Upda
 
 
 @traced
-async def analyst_writer(state: AnalysisState, runtime: Runtime[Deps]) -> Update:
+async def analyst_writer(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
     deps = runtime.context
     user = writer_user(state.question, state.ledger, state.passages)
     needed = estimate_tokens(WRITER_SYSTEM, user) + WRITER_OUTPUT_ALLOWANCE
@@ -185,7 +191,7 @@ async def analyst_writer(state: AnalysisState, runtime: Runtime[Deps]) -> Update
 
 
 @traced
-async def finish(state: AnalysisState, runtime: Runtime[Deps]) -> Update:
+async def finish(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
     if state.draft is None:
         return {"status": "failed", "reason": "The writer returned no draft."}
     return {"status": "done", "problems": check_report(state.draft, state.ledger, state.passages)}

@@ -78,7 +78,9 @@ async def test_a_personal_question_is_refused_before_any_model_call() -> None:
 
 
 async def test_the_planner_can_decline() -> None:
-    state = (await run("What will the weather be?", scripted(plan(out_of_scope="Not ops data")))).state
+    state = (
+        await run("What will the weather be?", scripted(plan(out_of_scope="Not ops data")))
+    ).state
     assert (state.status, state.reason) == ("refused", "Not ops data")
 
 
@@ -99,7 +101,11 @@ async def test_a_plan_that_stays_bad_stops_the_run() -> None:
 
 
 async def test_a_failing_tool_becomes_a_gap() -> None:
-    state = (await run("Why did waits rise?", scripted(), FakeTools(failing=frozenset({"compare_periods"})))).state
+    state = (
+        await run(
+            "Why did waits rise?", scripted(), FakeTools(failing=frozenset({"compare_periods"}))
+        )
+    ).state
     assert state.status == "done"
     assert all(r.error == "compare_periods failed" for r in state.ledger)
     assert state.draft is not None and state.draft.findings == []

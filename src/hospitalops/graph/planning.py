@@ -17,7 +17,10 @@ MIN_TREND_DAYS = 14
 
 PERIODS: dict[Period, tuple[date, date]] = {
     Period.LAST_30_DAYS: (DATA_LAST_DAY - timedelta(days=29), DATA_LAST_DAY),
-    Period.PREVIOUS_30_DAYS: (DATA_LAST_DAY - timedelta(days=59), DATA_LAST_DAY - timedelta(days=30)),
+    Period.PREVIOUS_30_DAYS: (
+        DATA_LAST_DAY - timedelta(days=59),
+        DATA_LAST_DAY - timedelta(days=30),
+    ),
     Period.ALL_DATA: (DATA_FIRST_DAY, DATA_LAST_DAY),
     Period.SEPTEMBER: (DATA_FIRST_DAY, date(2026, 9, 30)),
     Period.OCTOBER: (date(2026, 10, 1), date(2026, 10, 31)),

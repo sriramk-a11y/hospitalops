@@ -47,12 +47,17 @@ async def test_a_run_against_the_real_servers() -> None:
 
 
 def test_the_checkpoint_role_is_walled_off() -> None:
-    with psycopg.connect(get_settings().graph_database_url) as conn:
-        with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            conn.execute("SELECT count(*) FROM ops.visits")
-    with psycopg.connect(get_settings().ops_database_url) as conn:
-        with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            conn.execute("SELECT count(*) FROM graph.checkpoints")
+    settings = get_settings()
+    with (
+        psycopg.connect(settings.graph_database_url) as conn,
+        pytest.raises(psycopg.errors.InsufficientPrivilege),
+    ):
+        conn.execute("SELECT count(*) FROM ops.visits")
+    with (
+        psycopg.connect(settings.ops_database_url) as conn,
+        pytest.raises(psycopg.errors.InsufficientPrivilege),
+    ):
+        conn.execute("SELECT count(*) FROM graph.checkpoints")
 
 
 def cli(*args: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:

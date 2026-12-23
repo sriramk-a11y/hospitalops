@@ -1,7 +1,7 @@
 """Command line. Run `uv run hospitalops ask "question"` inside the Codespace.
 
-    hospitalops ask "Why did Orthopaedics waits go up in November?"
-    hospitalops resume <thread_id>
+hospitalops ask "Why did Orthopaedics waits go up in November?"
+hospitalops resume <thread_id>
 """
 
 import argparse

@@ -15,7 +15,9 @@ def request(**changes: Any) -> dict[str, Any]:
 
 def test_domain_matches_the_generator() -> None:
     assert (DATA_FIRST_DAY, DATA_LAST_DAY) == (FIRST_DAY, LAST_DAY)
-    assert {d.code: d.name for d in DEPARTMENTS} == {k.value: v for k, v in DEPARTMENT_NAMES.items()}
+    assert {d.code: d.name for d in DEPARTMENTS} == {
+        k.value: v for k, v in DEPARTMENT_NAMES.items()
+    }
 
 
 def test_a_good_plan_becomes_calls_and_queries() -> None:
@@ -42,7 +44,7 @@ def test_call_ids_depend_only_on_tool_and_arguments() -> None:
 
 
 def test_every_department_and_duplicates() -> None:
-    every = request(analysis="value", departments=list(DEPARTMENT_NAMES) + ["ED"])
+    every = request(analysis="value", departments=[*DEPARTMENT_NAMES, "ED"])
     checked = check_plan(plan(data_requests=[every, every], policy_queries=[]), 25)
     assert len(checked.calls) == 8  # one per department, duplicates removed
 

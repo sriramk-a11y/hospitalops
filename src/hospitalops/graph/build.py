@@ -62,7 +62,9 @@ def build_graph(
     # Retry only unexpected failures such as a dropped connection. A tool that refuses the
     # call is not retried: run_tool records that as a gap.
     retry = RetryPolicy(max_attempts=3, initial_interval=1.0)
-    graph.add_node("run_tool", nodes.run_tool, input_schema=ToolCall, retry_policy=retry, timeout=60)
+    graph.add_node(
+        "run_tool", nodes.run_tool, input_schema=ToolCall, retry_policy=retry, timeout=60
+    )
     graph.add_node(
         "retrieve_knowledge",
         nodes.retrieve_knowledge,

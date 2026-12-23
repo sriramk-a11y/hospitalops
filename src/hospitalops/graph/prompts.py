@@ -103,11 +103,7 @@ def writer_user(question: str, results: list[ToolResult], passages: list[Passage
                 "id": result.call_id,
                 "tool": result.tool,
                 "arguments": result.arguments,
-                **(
-                    {"error": result.error}
-                    if result.error
-                    else {"result": rounded(result.output)}
-                ),
+                **({"error": result.error} if result.error else {"result": rounded(result.output)}),
             },
             separators=(",", ":"),
         )
