@@ -230,5 +230,6 @@ __marimo__/
 !.env.example
 .venv/
 evals/runs/*
+!evals/runs/golden-summary.md
 .DS_Store
 data/generated/

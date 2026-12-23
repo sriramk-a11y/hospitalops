@@ -1,4 +1,4 @@
-.PHONY: up down data seed eval-retrieval lint test test-unit check
+.PHONY: up down data seed eval-retrieval golden lint test test-unit check
 
 up: ## Start Postgres and Jaeger and wait until Postgres is ready
 	docker compose up -d --wait
@@ -16,6 +16,9 @@ seed: data ## Apply migrations and load the synthetic data
 
 eval-retrieval: ## Measure policy search on the labelled questions
 	uv run python -m evals.retrieval
+
+golden: ## Run the 10 golden questions on Groq (uses about 25 requests of the daily 100)
+	uv run python -m evals.golden
 
 lint:
 	uv run ruff check .

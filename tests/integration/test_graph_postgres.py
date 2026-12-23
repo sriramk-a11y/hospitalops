@@ -1,0 +1,113 @@
+"""The workflow against the real MCP servers and Postgres checkpoints, with a scripted model.
+
+Run `make up && make seed` first.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import uuid
+from collections import Counter
+from pathlib import Path
+
+import psycopg
+import pytest
+
+from hospitalops.config import Settings, get_settings
+from hospitalops.graph.build import run_with_postgres
+from hospitalops.graph.tools import CALL_LOG, CRASH_AT_CALL, McpTools
+from mcp_servers.analytics import server as analytics
+from mcp_servers.hospital_data import server as hospital_data
+from mcp_servers.knowledge import server as knowledge
+from tests.fakes import ORTHO_PLAN, scripted
+
+pytestmark = [pytest.mark.integration]
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_a_run_against_the_real_servers() -> None:
+    settings = Settings(otel_exporter_otlp_endpoint="")
+    servers = {"analytics": analytics, "hospital_data": hospital_data, "knowledge": knowledge}
+    async with McpTools.connect(servers) as tools:
+        result = await run_with_postgres(
+            settings, scripted(), tools, str(uuid.uuid4()), "Why did Orthopaedics waits rise?"
+        )
+    state = result.state
+    assert state.status == "done", state.reason
+    assert state.problems == []
+    waits = state.ledger[0].output
+    assert waits["a"]["value"] < 16 and waits["b"]["value"] > 30  # the planted November spike
+    assert state.passages and all(p.chunk_id.startswith("POL-") for p in state.passages)
+
+
+def test_the_checkpoint_role_is_walled_off() -> None:
+    settings = get_settings()
+    with (
+        psycopg.connect(settings.graph_database_url) as conn,
+        pytest.raises(psycopg.errors.InsufficientPrivilege),
+    ):
+        conn.execute("SELECT count(*) FROM ops.visits")
+    with (
+        psycopg.connect(settings.ops_database_url) as conn,
+        pytest.raises(psycopg.errors.InsufficientPrivilege),
+    ):
+        conn.execute("SELECT count(*) FROM graph.checkpoints")
+
+
+def cli(*args: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603 - our own CLI with fixed arguments
+        [sys.executable, "-m", "hospitalops.cli", *args],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=180,
+        check=False,
+    )
+
+
+def test_a_killed_run_resumes_without_repeating_finished_calls(tmp_path: Path) -> None:
+    requests = [
+        dict(request, departments=["ORTHO", "CARDIO"]) for request in ORTHO_PLAN["data_requests"]
+    ]
+    script = tmp_path / "model.json"
+    script.write_text(
+        json.dumps(
+            {
+                "planner": ORTHO_PLAN | {"data_requests": requests},
+                "writer": {
+                    "summary": "Scripted.",
+                    "findings": [],
+                    "hypotheses": [],
+                    "policy_points": [],
+                    "limitations": ["Scripted test report."],
+                    "recommendations": [],
+                },
+            }
+        )
+    )
+    log = tmp_path / "calls.jsonl"
+    env = os.environ | {CALL_LOG: str(log), "OTEL_EXPORTER_OTLP_ENDPOINT": ""}
+    thread = str(uuid.uuid4())
+    question = ["ask", "Why did Orthopaedics waits rise?", "--thread", thread]
+
+    first = cli(*question, "--scripted-model", str(script), env=env | {CRASH_AT_CALL: "4"})
+    assert first.returncode == -9, first.stderr  # killed with SIGKILL, no clean-up ran
+    second = cli("resume", thread, "--scripted-model", str(script), env=env)
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert "status done" in second.stdout
+
+    events = [json.loads(line) for line in log.read_text().splitlines()]
+    first_pid, second_pid = events[0]["pid"], events[-1]["pid"]
+    assert first_pid != second_pid
+    done_first = {e["call_id"] for e in events if e["pid"] == first_pid and e["event"] == "done"}
+    started_second = {e["call_id"] for e in events if e["pid"] == second_pid}
+    assert len(done_first) >= 3
+    assert not done_first & started_second  # nothing finished before the kill ran again
+    done = Counter(e["call_id"] for e in events if e["event"] == "done")
+    assert len(done) == 7 and set(done.values()) == {1}  # 6 data calls and 1 search, once each
