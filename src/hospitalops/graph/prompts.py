@@ -7,7 +7,7 @@ from hospitalops.domain import DATA_FIRST_DAY, DATA_LAST_DAY, DEPARTMENT_NAMES, 
 from hospitalops.graph.planning import MAX_DATA_CALLS, MAX_POLICY_QUERIES, PERIODS
 from hospitalops.graph.state import Passage, ToolResult
 
-PROMPT_VERSION = "m3-3"
+PROMPT_VERSION = "m3-4"
 
 
 def planner_system() -> str:
@@ -40,6 +40,8 @@ Rules:
 - Ask only for what the question needs. A data request with several departments
   becomes one call per department. The plan may make at most {MAX_DATA_CALLS} data calls
   and {MAX_POLICY_QUERIES} policy queries.
+- Use compare only with a baseline period. To find which department is highest or
+  lowest, use value for all eight departments.
 - When a question asks why something changed, or whether something got better or worse,
   also compare visits (demand) and staff_on_shift (capacity) over the same periods.
 - Add policy queries when a policy could matter, such as a standard the KPI is held to.
@@ -50,11 +52,11 @@ Rules:
 """
 
 
-def planner_user(question: str, errors: list[str]) -> str:
+def planner_user(question: str, errors: list[str], last_plan: str | None = None) -> str:
     text = f"Question: {question}"
     if errors:
         problems = "\n".join(f"- {error}" for error in errors)
-        text += f"\n\nYour last plan had these problems. Fix them:\n{problems}"
+        text += f"\n\nYour last plan was:\n{last_plan}\n\nIt had these problems. Fix them:\n{problems}"
     return text
 
 

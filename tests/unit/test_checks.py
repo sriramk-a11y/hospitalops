@@ -74,7 +74,9 @@ def test_report_checks() -> None:
     )
     assert check_report(good, results, passages) == []
     target = Claim(text="Book follow-ups within 7 days.", evidence=["T-1"])
-    assert check_report(good.model_copy(update={"recommendations": [target]}), results, passages) == []
+    assert (
+        check_report(good.model_copy(update={"recommendations": [target]}), results, passages) == []
+    )
     bad = report(
         Claim(text="Waits rose to 40.5 minutes.", evidence=["T-1"]),
         Claim(text="Staffing fell.", evidence=["T-9"]),

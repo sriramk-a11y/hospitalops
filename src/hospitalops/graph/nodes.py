@@ -86,7 +86,8 @@ async def input_guard(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update
 @traced
 async def planner(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
     deps = runtime.context
-    system, user = planner_system(), planner_user(state.question, state.plan_errors)
+    last_plan = state.plan.model_dump_json() if state.plan and state.plan_errors else None
+    system, user = planner_system(), planner_user(state.question, state.plan_errors, last_plan)
     if reason := over_budget(state.usage, deps.settings, estimate_tokens(system, user) + 1500):
         return {"status": "budget_spent", "reason": reason}
     try:

@@ -48,7 +48,12 @@ def resolve(
 ) -> tuple[date, date] | None:
     """The first and last day of a period, or None after adding an error."""
     if period is Period.NONE:
-        errors.append(f"{what}: a period is required")
+        errors.append(
+            f"{what}: a period is required. A compare needs a baseline; "
+            "for a single period use value instead"
+            if what.endswith("baseline")
+            else f"{what}: a period is required"
+        )
         return None
     if period is not Period.CUSTOM:
         return PERIODS[period]
@@ -85,7 +90,7 @@ def calls_for(request: DataRequest, number: int, errors: list[str]) -> list[Tool
             request.baseline,
             request.baseline_start,
             request.baseline_end,
-            f"{what} baseline",
+            f"{what} (compare) baseline",
             errors,
         )
         if baseline is None:

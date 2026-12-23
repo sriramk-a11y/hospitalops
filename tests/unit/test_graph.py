@@ -90,7 +90,9 @@ async def test_a_bad_plan_is_sent_back_with_its_errors() -> None:
     state = (await run("Why did Orthopaedics waits go up?", model)).state
     assert state.status == "done"
     assert state.planner_attempts == 2
-    assert "a period is required" in model.calls[1][1]  # the error went back to the planner
+    retry = model.calls[1][1]
+    assert "a period is required" in retry  # the error went back to the planner
+    assert '"baseline":"none"' in retry  # with the plan it applies to
 
 
 async def test_a_plan_that_stays_bad_stops_the_run() -> None:
