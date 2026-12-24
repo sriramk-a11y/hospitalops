@@ -1,4 +1,4 @@
-.PHONY: up down data seed eval-retrieval golden lint test test-unit check
+.PHONY: up down data seed eval-retrieval golden api web web-check e2e lint test test-unit check
 
 up: ## Start Postgres and Jaeger and wait until Postgres is ready
 	docker compose up -d --wait
@@ -19,6 +19,9 @@ eval-retrieval: ## Measure policy search on the labelled questions
 
 golden: ## Run the 10 golden questions on Groq (uses 10 to 30 of each model's 100 daily requests)
 	uv run python -m evals.golden
+
+api: ## Start the API and the built web screen on http://localhost:8000
+	uv run uvicorn --factory hospitalops.api.app:create_app --port 8000
 
 lint:
 	uv run ruff check .

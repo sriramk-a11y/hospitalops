@@ -2,6 +2,7 @@
 them.
 """
 
+import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
@@ -32,11 +33,13 @@ from hospitalops.graph.llm import ChatModel, OpenAICompatibleModel, ScriptedMode
 from hospitalops.graph.review import MAX_REVIEW_ROUNDS, StaleDecision
 from hospitalops.graph.schemas import Report
 from hospitalops.graph.state import Problem, Usage
-from hospitalops.graph.tools import McpTools
+from hospitalops.graph.tools import REPORT_TOOLS, McpTools, ToolFailed
 from hospitalops.reviews import store
 from hospitalops.reviews.decisions import ApprovalBlocked, approve, reject
 from hospitalops.reviews.store import Analysis, AnalysisSummary, AuditEntry, Evidence, SavedReport
 from hospitalops.telemetry import setup_tracing
+
+log = logging.getLogger(__name__)
 
 ACTIVE = ("queued", "running")
 
@@ -203,6 +206,32 @@ async def retry_run(user: Analyst, found: Readable, runs: TheRunner) -> Analysis
 @router.get("/analyses/{key}/audit")
 async def audit(user: Reviewer, found: Readable, runs: TheRunner) -> list[AuditEntry]:
     return await runs.db(store.history, found.id)
+
+
+@router.get("/analyses/{key}/report", response_class=Response)
+async def download(
+    found: Readable, runs: TheRunner, file_format: Literal["markdown", "csv"] = "markdown"
+) -> Response:
+    """The approved report as a file, made by the reporting server."""
+    if found.status != "approved":
+        raise HTTPException(404, "This analysis has no approved report.")
+    servers = McpTools.stdio_servers(
+        REPORT_TOOLS, REPORTS_DATABASE_URL=runs.settings.reports_database_url
+    )
+    arguments = {"analysis_id": str(found.id), "file_format": file_format}
+    async with McpTools.connect(servers) as tools:
+        # Caught in here, because leaving the connection wraps an error in a group.
+        try:
+            file = await tools.call(
+                "render_report", arguments, call_id=str(found.id), allowed=REPORT_TOOLS
+            )
+        except ToolFailed:
+            log.exception("the report of analysis %s could not be made", found.id)
+            file = None
+    if file is None:
+        raise HTTPException(502, "The report could not be made. Try again.")
+    headers = {"Content-Disposition": f'attachment; filename="{file["filename"]}"'}
+    return Response(file["content"], media_type=file["media_type"], headers=headers)
 
 
 def problem_response(status: int) -> Callable[[Request, Exception], JSONResponse]:

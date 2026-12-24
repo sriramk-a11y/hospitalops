@@ -278,3 +278,19 @@ def test_a_restarted_api_approves_without_making_a_model(
                 return
             time.sleep(0.05)
         raise AssertionError("the decision never reached the workflow")
+
+
+# --- The report -----------------------------------------------------------------------
+
+
+def test_the_approved_report_can_be_downloaded(client: TestClient) -> None:
+    key = ask(client)
+    draft = until(client, key, "awaiting_review")
+    assert client.get(f"/api/analyses/{key}/report").status_code == 404  # not approved yet
+    sign_in(client, "reviewer")
+    decide(client, key, "approve", draft_hash=draft["draft_hash"])
+    for file_format, ending in (("markdown", ".md"), ("csv", ".csv")):
+        found = client.get(f"/api/analyses/{key}/report", params={"file_format": file_format})
+        assert found.status_code == 200, found.text
+        assert found.headers["content-disposition"].endswith(f'{ending}"')
+        assert "A test report." in found.text
