@@ -233,3 +233,8 @@ evals/runs/*
 !evals/runs/golden-summary.md
 .DS_Store
 data/generated/
+
+# Web screen
+node_modules/
+web/test-results/
+web/playwright-report/

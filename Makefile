@@ -1,4 +1,4 @@
-.PHONY: up down data seed eval-retrieval golden api web web-check e2e lint test test-unit check
+.PHONY: up down data seed eval-retrieval golden api types web web-check e2e lint test test-unit check
 
 up: ## Start Postgres and Jaeger and wait until Postgres is ready
 	docker compose up -d --wait
@@ -22,6 +22,19 @@ golden: ## Run the 10 golden questions on Groq (uses 10 to 30 of each model's 10
 
 api: ## Start the API and the built web screen on http://localhost:8000
 	uv run uvicorn --factory hospitalops.api.app:create_app --port 8000
+
+types: ## Regenerate the web screen's types after changing the API
+	uv run python -m hospitalops.api.schema > web/openapi.json
+	cd web && npm run types
+
+web: ## Build the web screen into web/dist, where the API finds it
+	cd web && npm ci && npm run build
+
+web-check: ## Type-check, test and build the web screen
+	cd web && npm ci && npm test && npm run build
+
+e2e: ## The browser test; needs `make up`, `make seed` and `make web` first
+	cd web && npx playwright install chromium && npm run e2e
 
 lint:
 	uv run ruff check .

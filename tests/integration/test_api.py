@@ -294,3 +294,9 @@ def test_the_approved_report_can_be_downloaded(client: TestClient) -> None:
         assert found.status_code == 200, found.text
         assert found.headers["content-disposition"].endswith(f'{ending}"')
         assert "A test report." in found.text
+
+
+def test_pages_may_only_run_our_own_files(client: TestClient) -> None:
+    headers = client.get("/api/me").headers
+    assert "default-src 'self'" in headers["content-security-policy"]
+    assert "frame-ancestors 'none'" in headers["content-security-policy"]

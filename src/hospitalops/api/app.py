@@ -12,7 +12,9 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Respons
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
+from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from hospitalops.api.auth import (
     COOKIE,
@@ -28,6 +30,7 @@ from hospitalops.api.auth import (
 )
 from hospitalops.api.runner import ConnectTools, Runner
 from hospitalops.config import Settings, get_settings
+from hospitalops.db import ROOT
 from hospitalops.graph.checks import MAX_QUESTION_CHARS
 from hospitalops.graph.llm import ChatModel, OpenAICompatibleModel, ScriptedModel
 from hospitalops.graph.review import MAX_REVIEW_ROUNDS, StaleDecision
@@ -41,6 +44,7 @@ from hospitalops.telemetry import setup_tracing
 
 log = logging.getLogger(__name__)
 
+WEB = ROOT / "web" / "dist"
 ACTIVE = ("queued", "running")
 
 
@@ -234,6 +238,33 @@ async def download(
     return Response(file["content"], media_type=file["media_type"], headers=headers)
 
 
+class SecurityHeaders:
+    """Tell the browser to run only our own files, and never inside another site's page."""
+
+    HEADERS = (
+        (
+            b"content-security-policy",
+            b"default-src 'self'; img-src 'self' data:; "
+            b"frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        ),
+        (b"x-content-type-options", b"nosniff"),
+        (b"referrer-policy", b"no-referrer"),
+    )
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        async def with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                message["headers"] = [*message["headers"], *self.HEADERS]
+            await send(message)
+
+        # The API's own /docs page loads its scripts from a CDN, so it is left out.
+        plain = scope["type"] != "http" or scope["path"] == "/docs"
+        await self.app(scope, receive, send if plain else with_headers)
+
+
 def problem_response(status: int) -> Callable[[Request, Exception], JSONResponse]:
     def respond(request: Request, error: Exception) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, status)
@@ -276,7 +307,10 @@ def create_app(
     app = FastAPI(title="HospitalOps", lifespan=lifespan)
     app.state.settings = config
     app.state.secret = secret
+    app.add_middleware(SecurityHeaders)
     app.include_router(router)
+    if WEB.is_dir():  # built with `make web`; without it, only the API is served
+        app.mount("/", StaticFiles(directory=WEB, html=True))
     app.add_exception_handler(store.NotFound, problem_response(404))
     app.add_exception_handler(StaleDecision, problem_response(409))
     app.add_exception_handler(ApprovalBlocked, problem_response(422))
