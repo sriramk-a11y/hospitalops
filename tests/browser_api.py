@@ -4,6 +4,9 @@ Playwright starts it (see web/playwright.config.ts). Nothing it does reaches Gro
 analyses in the development database.
 """
 
+import signal
+import sys
+
 import uvicorn
 
 from hospitalops.api.app import create_app
@@ -40,6 +43,9 @@ def writer(system: str, user: str) -> Report:
 
 
 if __name__ == "__main__":
+    # Uvicorn raises SIGTERM again once it has shut down. Turning that into a normal exit
+    # lets the throwaway database be dropped.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     with throwaway_database() as settings:
         judge = judge_saying("partly", "findings-3")
         app = create_app(settings, make_model=lambda: scripted(writer=writer, judge=judge))
