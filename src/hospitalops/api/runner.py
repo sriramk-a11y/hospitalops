@@ -75,7 +75,6 @@ class Runner:
         return await asyncio.to_thread(run)
 
     async def start(self) -> None:
-        await self.db(store.requeue_cut_off)
         self.task = asyncio.create_task(self.loop())
 
     async def stop(self) -> None:
@@ -92,6 +91,9 @@ class Runner:
         while True:
             self.work.clear()
             try:
+                # Only this loop runs analyses, so one marked "running" here was cut off,
+                # by a restart or by losing the database.
+                await self.db(store.requeue_cut_off)
                 await self.deliver_decisions()
                 analysis = await self.db(store.claim_next)
                 if analysis:
@@ -106,21 +108,22 @@ class Runner:
     async def run(self, analysis: Analysis) -> None:
         key = analysis.id
         try:
-            result = await self.advance(analysis)
+            await self.save(key, await self.advance(analysis))
         except Exception:
             log.exception("analysis %s failed", key)
             reason = "Something went wrong during the run. The API's log has the details."
             await self.db(store.stop, key, reason)
-        else:
-            if result.unavailable:
-                await self.db(store.stop, key, result.unavailable)
-            elif result.timed_out:
-                limit = self.settings.max_run_seconds
-                await self.db(store.stop, key, f"The run reached its limit of {limit:.0f} seconds.")
-            else:
-                await self.db(store.save_run, key, result.state)
         finally:
             self.progress.end(key)
+
+    async def save(self, key: UUID, result: RunResult) -> None:
+        if result.unavailable:
+            await self.db(store.stop, key, result.unavailable)
+        elif result.timed_out:
+            limit = self.settings.max_run_seconds
+            await self.db(store.stop, key, f"The run reached its limit of {limit:.0f} seconds.")
+        else:
+            await self.db(store.save_run, key, result.state)
 
     async def advance(self, analysis: Analysis) -> RunResult:
         """Start the workflow, or carry on from wherever its last checkpoint is."""

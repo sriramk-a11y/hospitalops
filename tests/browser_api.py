@@ -41,8 +41,6 @@ def writer(system: str, user: str) -> Report:
 
 if __name__ == "__main__":
     with throwaway_database() as settings:
-        app = create_app(
-            settings,
-            make_model=lambda: scripted(writer=writer, judge=judge_saying("partly", "findings-3")),
-        )
+        judge = judge_saying("partly", "findings-3")
+        app = create_app(settings, make_model=lambda: scripted(writer=writer, judge=judge))
         uvicorn.run(app, port=8123, log_level="warning")

@@ -117,4 +117,4 @@ def test_a_run_that_was_cut_off_finishes_after_a_restart(
         sign_in(client, "reviewer")
         until(client, key, "awaiting_review")
         audit = [entry["action"] for entry in client.get(f"/api/analyses/{key}/audit").json()]
-    assert audit == ["asked", "resumed_after_restart", "draft_ready"]
+    assert audit == ["asked", "resumed", "draft_ready"]

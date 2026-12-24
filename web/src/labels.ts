@@ -71,7 +71,7 @@ export const ACTION: Record<string, string> = {
   rejected: "rejected the analysis",
   retried: "started the run again",
   stopped: "stopped the run",
-  resumed_after_restart: "picked the run up after a restart",
+  resumed: "picked the run up again",
 };
 
 export const when = (iso: string) =>

@@ -155,13 +155,13 @@ def get_report(conn: Conn, key: UUID) -> SavedReport | None:
 
 
 def requeue_cut_off(conn: Conn) -> list[UUID]:
-    """On startup, nothing can really be running: put those analyses back in the queue."""
+    """Put analyses that were cut off back in the queue. Call it only when nothing runs."""
     rows = conn.execute(
         "UPDATE app.analyses SET status = 'queued', updated_at = now() "
         "WHERE status = 'running' RETURNING id"
     ).fetchall()
     for row in rows:
-        record(conn, row["id"], SYSTEM, "resumed_after_restart")
+        record(conn, row["id"], SYSTEM, "resumed")
     return [row["id"] for row in rows]
 
 

@@ -300,3 +300,17 @@ def test_pages_may_only_run_our_own_files(client: TestClient) -> None:
     headers = client.get("/api/me").headers
     assert "default-src 'self'" in headers["content-security-policy"]
     assert "frame-ancestors 'none'" in headers["content-security-policy"]
+
+
+def test_a_run_that_cannot_be_saved_stops_and_can_be_retried(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*args: Any) -> None:
+        raise RuntimeError("the database refused it")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "save_run", fail)
+        key = ask(client)
+        until(client, key, "stopped")
+    assert decide(client, key, "retry").status_code == 202
+    until(client, key, "awaiting_review")
