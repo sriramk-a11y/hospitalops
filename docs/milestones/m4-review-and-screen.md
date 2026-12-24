@@ -97,7 +97,7 @@ The browser test found a crash that the unit tests had missed. In current Chrome
 2. Open the same draft as the reviewer in two browser tabs. Send it back in one, then approve it in the other. Which check answers?
 3. Start an analysis and press Ctrl+C in the API's terminal while it runs. Start the API again and watch the analysis. Then find both parts of the run in Jaeger.
 4. Edit a draft so that a true sentence cites the wrong evidence, for example by swapping the text of two findings. What do the code checks catch, and what do they miss?
-5. In `reviews/decisions.py`, move `save_decision` out of the `with` block in `approve`. Which test fails, and what could go wrong in real use?
+5. In `reviews/decisions.py`, suppose `save_decision` ran after the `with` block of `approve`, on a connection of its own. What would the database hold if the process died in between? Would any of our tests notice?
 
 ## Still to do
 
