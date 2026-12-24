@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     kb_database_url: str = "postgresql://ro_kb:devpassword@localhost:5432/hospitalops"
     # The workflow's checkpoints. This role can write only to the graph schema.
     graph_database_url: str = "postgresql://rw_graph:devpassword@localhost:5432/hospitalops"
+    # The API's analyses, approvals and audit log. This role can only add to the audit log.
+    app_database_url: str = "postgresql://rw_app:devpassword@localhost:5432/hospitalops"
+    # The reporting server. This role reads approved reports and nothing else.
+    reports_database_url: str = "postgresql://ro_reports:devpassword@localhost:5432/hospitalops"
     embed_model: str = "BAAI/bge-small-en-v1.5"
 
     # Models. The key comes from a Codespaces secret, never from a file in the repo.
