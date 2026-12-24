@@ -258,3 +258,10 @@ def test_pacer_waits_for_requests_and_tokens() -> None:
     now[0] = 61.0
     assert pacer.wait_needed(10) == 0  # the first request has aged out
     assert Pacer(1, 100, clock=lambda: 0.0).wait_needed(5000) == 0  # too big: send and see
+
+
+def test_a_hypothesis_needs_evidence() -> None:
+    # Found in a golden run: code can catch this without spending a judge request.
+    guess = Claim(text="Seasonal patterns may play a part.", evidence=[])
+    good = report(Claim(text="Waits rose.", evidence=["T-1"]))
+    assert kinds(good.model_copy(update={"hypotheses": [guess]})) == [ProblemKind.UNCITED]

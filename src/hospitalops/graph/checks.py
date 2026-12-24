@@ -212,6 +212,8 @@ def check_report(
             add(ProblemKind.UNCITED, "cites no tool result", section, index)
         if section == "policy_points" and not claim.evidence:
             add(ProblemKind.UNCITED, "cites no policy passage", section, index)
+        if section == "hypotheses" and not claim.evidence:
+            add(ProblemKind.UNCITED, "cites no evidence", section, index)
         if section in CHECKED_SECTIONS:
             check_text(claim.text, claim.evidence, section, index)
     return problems

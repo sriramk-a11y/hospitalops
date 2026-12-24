@@ -113,7 +113,9 @@ class OpenAICompatibleModel:
                 reasoning_effort=settings.judge_reasoning_effort
                 if role is Role.JUDGE
                 else settings.reasoning_effort,
-                max_completion_tokens=settings.judge_max_output_tokens if role is Role.JUDGE else None,
+                max_completion_tokens=settings.judge_max_output_tokens
+                if role is Role.JUDGE
+                else None,
                 max_retries=3,  # the OpenAI client waits for Groq's retry-after on a 429
                 timeout=90,
             )

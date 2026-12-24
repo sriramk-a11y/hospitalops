@@ -10,7 +10,7 @@ from hospitalops.graph.planning import MAX_DATA_CALLS, MAX_POLICY_QUERIES, PERIO
 from hospitalops.graph.schemas import Report
 from hospitalops.graph.state import Passage, Problem, ToolResult
 
-PROMPT_VERSION = "m4-2"
+PROMPT_VERSION = "m4-3"
 
 
 def planner_system() -> str:
@@ -88,7 +88,8 @@ Writing rules:
 - Every number in findings, hypotheses and policy points must appear in the evidence that
   claim cites. A number from a policy needs that passage's id; a number from the data
   needs that result's id, even in a policy point.
-- hypotheses: possible contributing factors. Say "may" or "is consistent with". Never
+- hypotheses: possible contributing factors that the evidence points to. Each one cites at
+  least one id; leave out a factor that nothing in the evidence supports. Say "may" or "is consistent with". Never
   write that one thing caused another, in any section: the data is observational.
 - policy_points: what the cited policies say that bears on the question.
 - limitations: what the evidence cannot show.
