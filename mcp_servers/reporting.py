@@ -44,7 +44,8 @@ class ReportFile(BaseModel):
 
 def plain(text: str) -> str:
     """One line of text that Markdown shows as it is, with no HTML, links or headings."""
-    return re.sub(r"([\\`*<\[\]])", r"\\\1", " ".join(text.split()))
+    escaped = re.sub(r"([\\`*\[\]])", r"\\\1", " ".join(text.split()))
+    return escaped.replace("<", "&lt;")
 
 
 def evidence_lines(evidence: dict[str, Any], cited: set[str]) -> list[str]:
