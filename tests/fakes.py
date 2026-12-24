@@ -1,4 +1,4 @@
-"""Fakes for workflow tests: a scripted planner, writer and judge, and MCP tools without a server."""
+"""Fakes for workflow tests: a scripted planner, writer and judge, and fake MCP tools."""
 
 import json
 import re

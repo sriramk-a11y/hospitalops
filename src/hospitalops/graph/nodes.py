@@ -121,7 +121,9 @@ async def planner(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
     deps = runtime.context
     last_plan = state.plan.model_dump_json() if state.plan and state.plan_errors else None
     system, user = planner_system(), planner_user(state.question, state.plan_errors, last_plan)
-    if reason := over_budget(state.round_usage, deps.settings, estimate_tokens(system, user) + 1500):
+    if reason := over_budget(
+        state.round_usage, deps.settings, estimate_tokens(system, user) + 1500
+    ):
         return {"status": "budget_spent", "reason": reason}
     try:
         plan, usage = await deps.model.structured(Role.PLANNER, system, user, AnalysisPlan)
@@ -234,9 +236,7 @@ async def analyst_writer(state: AnalysisState, *, runtime: Runtime[Deps]) -> Upd
     return {"draft": draft, "usage": usage}
 
 
-async def ask_judge(
-    draft: Report, state: AnalysisState, deps: Deps
-) -> tuple[list[Problem], Usage]:
+async def ask_judge(draft: Report, state: AnalysisState, deps: Deps) -> tuple[list[Problem], Usage]:
     """What the judge found, and what it cost. No answer is a problem, never a pass."""
     user = judge_user(draft, state.ledger, state.passages)
     needed = estimate_tokens(JUDGE_SYSTEM, user) + JUDGE_OUTPUT_ALLOWANCE

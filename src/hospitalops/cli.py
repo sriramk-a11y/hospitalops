@@ -35,7 +35,9 @@ def render(state: AnalysisState) -> str:
         lines += ["", title] + [f"- {c.text} [{', '.join(c.evidence)}]" for c in claims]
     lines += ["", "LIMITATIONS"] + [f"- {text}" for text in draft.limitations]
     if state.problems:
-        lines += ["", "THE VERIFIER FOUND PROBLEMS"] + [f"- {describe(p, draft)}" for p in state.problems]
+        lines += ["", "THE VERIFIER FOUND PROBLEMS"] + [
+            f"- {describe(p, draft)}" for p in state.problems
+        ]
     return "\n".join(lines)
 
 

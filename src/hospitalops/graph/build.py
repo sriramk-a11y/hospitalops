@@ -99,12 +99,8 @@ def build_graph(
     graph.add_edge("run_tool", "collect_evidence")
     graph.add_edge("retrieve_knowledge", "collect_evidence")
     graph.add_edge("collect_evidence", "analyst_writer")
-    graph.add_conditional_edges(
-        "analyst_writer", after_writer, ["verifier", "human_review", END]
-    )
-    graph.add_conditional_edges(
-        "verifier", after_verifier, ["analyst_writer", "human_review", END]
-    )
+    graph.add_conditional_edges("analyst_writer", after_writer, ["verifier", "human_review", END])
+    graph.add_conditional_edges("verifier", after_verifier, ["analyst_writer", "human_review", END])
     graph.add_conditional_edges(
         "human_review", running_or_end("analyst_writer"), ["analyst_writer", END]
     )

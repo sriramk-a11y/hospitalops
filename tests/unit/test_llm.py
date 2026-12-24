@@ -32,12 +32,16 @@ class Broken:
     ("error", "expected"),
     [
         (
-            RateLimitError("daily limit", response=httpx2.Response(429, request=REQUEST), body=None),
+            RateLimitError(
+                "daily limit", response=httpx2.Response(429, request=REQUEST), body=None
+            ),
             ModelUnavailable,
         ),
         (APIConnectionError(request=REQUEST), ModelUnavailable),
         (
-            BadRequestError("bad schema", response=httpx2.Response(400, request=REQUEST), body=None),
+            BadRequestError(
+                "bad schema", response=httpx2.Response(400, request=REQUEST), body=None
+            ),
             ModelFailed,
         ),
     ],
