@@ -1,0 +1,1633 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nandivara-demo:opd-policy-schema:1.0",
+  "title": "Hospital policy rules (synthetic demonstration)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "synthetic_data_notice": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "pattern": "^SOP/[A-Z]+/[A-Z]+/\\d{3}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$"
+        },
+        "effective_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "review_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "hospital": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_department": {
+          "type": "string",
+          "minLength": 1
+        },
+        "threshold_origin": {
+          "const": "INTERNAL"
+        }
+      },
+      "required": [
+        "policy_id",
+        "title",
+        "version",
+        "effective_date",
+        "review_date",
+        "hospital",
+        "owner_department",
+        "threshold_origin"
+      ],
+      "additionalProperties": false
+    },
+    "source_document": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "page_numbering": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "file",
+        "pages",
+        "page_numbering"
+      ],
+      "additionalProperties": false
+    },
+    "evaluation_context": {
+      "type": "object",
+      "properties": {
+        "period_months": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "minItems": 1
+        },
+        "as_of_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "week_start": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "period_months",
+        "as_of_date",
+        "timezone",
+        "week_start"
+      ],
+      "additionalProperties": false
+    },
+    "departments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{4}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "targets": {
+            "type": "object",
+            "properties": {
+              "scheduled_minutes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "walk_in_minutes": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "scheduled_minutes",
+              "walk_in_minutes"
+            ],
+            "additionalProperties": false
+          },
+          "accountable_role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "page": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "table": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "section",
+                "page",
+                "table"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "aliases",
+          "targets",
+          "accountable_role",
+          "source_refs"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "data_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timestamp_format": {
+            "type": "string",
+            "minLength": 1
+          },
+          "strptime": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_ref": {
+            "type": "object",
+            "properties": {
+              "section": {
+                "type": "string",
+                "minLength": 1
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "table": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "section",
+              "page",
+              "table"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "code",
+          "timestamp_format",
+          "strptime",
+          "description",
+          "source_ref"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "status_vocabulary": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1
+      }
+    },
+    "delay_reason_placeholders": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "condition_language": {
+      "type": "object",
+      "properties": {
+        "note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operators": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "note",
+        "operators"
+      ],
+      "additionalProperties": false
+    },
+    "derived_fields": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "processing_order": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "data_quality_requirements": {
+      "type": "object",
+      "properties": {
+        "mandatory_fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "conditional_mandatory_fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1
+              },
+              "when": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "field",
+              "when"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "imputation_allowed": {
+          "const": false
+        },
+        "minimum_completeness_percent": {
+          "type": "number"
+        },
+        "minimum_eligible_consultations": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_clauses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d{1,2}(\\.\\d{1,2}){1,2}$"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "mandatory_fields",
+        "conditional_mandatory_fields",
+        "imputation_allowed",
+        "minimum_completeness_percent",
+        "minimum_eligible_consultations",
+        "source_clauses"
+      ],
+      "additionalProperties": false
+    },
+    "severity_levels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/severity"
+      },
+      "minItems": 1
+    },
+    "lookup_tables": {
+      "type": "object",
+      "properties": {
+        "action_target_days": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "approval_authority": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "action_target_days",
+        "approval_authority"
+      ],
+      "additionalProperties": false
+    },
+    "violation_id_format": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/rule"
+      },
+      "minItems": 1
+    },
+    "clause_coverage": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "clause": {
+                "type": "string",
+                "pattern": "^\\d{1,2}(\\.\\d{1,2}){1,2}$"
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "obligation_class": {
+                "$ref": "#/$defs/obligation"
+              },
+              "disposition": {
+                "const": "RULE"
+              },
+              "rule_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(NRM|DED|CLS|WTM|DQF|KPI|REC|TRN|ESC|CAP|HUM|DNA)-\\d{2}$"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "clause",
+              "page",
+              "obligation_class",
+              "disposition",
+              "rule_ids"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "clause": {
+                "type": "string",
+                "pattern": "^\\d{1,2}(\\.\\d{1,2}){1,2}$"
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "obligation_class": {
+                "$ref": "#/$defs/obligation"
+              },
+              "disposition": {
+                "const": "NOT_A_RULE"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "clause",
+              "page",
+              "obligation_class",
+              "disposition",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "severity": {
+      "enum": [
+        "MINOR",
+        "MAJOR",
+        "CRITICAL"
+      ]
+    },
+    "obligation": {
+      "enum": [
+        "POLICY_REQUIREMENT",
+        "RECOMMENDED_PRACTICE",
+        "EXCEPTION",
+        "MANDATORY_CORRECTIVE_ACTION",
+        "INFORMATION"
+      ]
+    },
+    "operand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "field"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "value": {}
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "date_of": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "date_of"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "minutes_between": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "minutes_between"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "days_between": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "days_between"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "lookup": {
+              "enum": [
+                "action_target_days",
+                "approval_authority"
+              ]
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "lookup",
+            "key"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge",
+                "in",
+                "matches"
+              ]
+            },
+            "left": {
+              "$ref": "#/$defs/operand"
+            },
+            "right": {
+              "$ref": "#/$defs/operand"
+            }
+          },
+          "required": [
+            "op",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "is_null",
+                "not_null"
+              ]
+            },
+            "left": {
+              "$ref": "#/$defs/operand"
+            }
+          },
+          "required": [
+            "op",
+            "left"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "band": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "severity": {
+              "$ref": "#/$defs/severity"
+            },
+            "min_inclusive": {
+              "type": "number"
+            },
+            "max_exclusive": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "severity",
+            "min_inclusive",
+            "max_exclusive"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "severity": {
+              "$ref": "#/$defs/severity"
+            },
+            "min_exclusive": {
+              "type": "number"
+            },
+            "max_inclusive": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "severity",
+            "min_exclusive",
+            "max_inclusive"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "source_ref": {
+      "type": "object",
+      "properties": {
+        "clause": {
+          "type": "string",
+          "pattern": "^\\d{1,2}(\\.\\d{1,2}){1,2}$"
+        },
+        "section": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "clause",
+        "section",
+        "page",
+        "source_text"
+      ],
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "pattern": "^(NRM|DED|CLS|WTM|DQF|KPI|REC|TRN|ESC|CAP|HUM|DNA)-\\d{2}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rule_type": {
+          "enum": [
+            "NORMALISATION",
+            "DEDUPLICATION",
+            "RECORD_CLASSIFICATION",
+            "WAIT_CALCULATION",
+            "DATA_QUALITY_FLAG",
+            "KPI_THRESHOLD",
+            "RECONCILIATION",
+            "TREND",
+            "ESCALATION",
+            "CORRECTIVE_ACTION",
+            "JUDGEMENT",
+            "PROCESS_CONTROL"
+          ]
+        },
+        "obligation_class": {
+          "$ref": "#/$defs/obligation"
+        },
+        "execution_status": {
+          "enum": [
+            "EXECUTABLE",
+            "HUMAN_INTERPRETATION_REQUIRED",
+            "DATA_NOT_AVAILABLE"
+          ]
+        },
+        "definition": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "evaluation": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "record_condition"
+                },
+                "order": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "when": {
+                  "$ref": "#/$defs/condition"
+                },
+                "outcome": {
+                  "type": "string",
+                  "pattern": "^(EXC|INV)_[A-Z_]+$"
+                },
+                "outcome_group": {
+                  "enum": [
+                    "EXCLUDED",
+                    "INVALID"
+                  ]
+                },
+                "missing_timestamp": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "order",
+                "when",
+                "outcome",
+                "outcome_group",
+                "missing_timestamp"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "record_flag"
+                },
+                "applies_to": {
+                  "const": "RETAINED_RECORDS"
+                },
+                "when": {
+                  "$ref": "#/$defs/condition"
+                },
+                "flag": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "affects_compliance": {
+                  "const": false
+                }
+              },
+              "required": [
+                "type",
+                "applies_to",
+                "when",
+                "flag",
+                "affects_compliance"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "threshold"
+                },
+                "metric_id": {
+                  "type": "string",
+                  "pattern": "^(NRM|DED|CLS|WTM|DQF|KPI|REC|TRN|ESC|CAP|HUM|DNA)-\\d{2}$"
+                },
+                "numerator": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "eligible_within_target",
+                      "eligible",
+                      "eligible_wait_over_90",
+                      "lwbs",
+                      "invalid",
+                      "over_target_with_reason",
+                      "eligible_over_target",
+                      "duplicates",
+                      "excluded",
+                      "total_records"
+                    ]
+                  },
+                  "minItems": 1
+                },
+                "denominator": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "eligible_within_target",
+                      "eligible",
+                      "eligible_wait_over_90",
+                      "lwbs",
+                      "invalid",
+                      "over_target_with_reason",
+                      "eligible_over_target",
+                      "duplicates",
+                      "excluded",
+                      "total_records"
+                    ]
+                  },
+                  "minItems": 1
+                },
+                "operator": {
+                  "enum": [
+                    "ge",
+                    "le"
+                  ]
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "unit": {
+                  "const": "percent"
+                },
+                "frequency": {
+                  "enum": [
+                    "MONTHLY"
+                  ]
+                },
+                "group_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "minimum_denominator": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "completeness_gate": {
+                  "type": "object",
+                  "properties": {
+                    "metric_id": {
+                      "type": "string",
+                      "pattern": "^(NRM|DED|CLS|WTM|DQF|KPI|REC|TRN|ESC|CAP|HUM|DNA)-\\d{2}$"
+                    },
+                    "minimum": {
+                      "type": "number"
+                    },
+                    "best_case_formula": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "if_best_case_below_threshold": {
+                      "const": "VIOLATION"
+                    },
+                    "otherwise": {
+                      "const": "INDETERMINATE"
+                    }
+                  },
+                  "required": [
+                    "metric_id",
+                    "minimum",
+                    "best_case_formula",
+                    "if_best_case_below_threshold",
+                    "otherwise"
+                  ],
+                  "additionalProperties": false
+                },
+                "insufficient_data_result": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "limitation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "type",
+                "metric_id",
+                "numerator",
+                "denominator",
+                "operator",
+                "threshold",
+                "unit",
+                "frequency",
+                "group_by",
+                "minimum_denominator"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "identity"
+                },
+                "left": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "eligible_within_target",
+                      "eligible",
+                      "eligible_wait_over_90",
+                      "lwbs",
+                      "invalid",
+                      "over_target_with_reason",
+                      "eligible_over_target",
+                      "duplicates",
+                      "excluded",
+                      "total_records"
+                    ]
+                  },
+                  "minItems": 1
+                },
+                "right": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "eligible_within_target",
+                      "eligible",
+                      "eligible_wait_over_90",
+                      "lwbs",
+                      "invalid",
+                      "over_target_with_reason",
+                      "eligible_over_target",
+                      "duplicates",
+                      "excluded",
+                      "total_records"
+                    ]
+                  },
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "type",
+                "left",
+                "right"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "trend"
+                },
+                "metric_id": {
+                  "type": "string",
+                  "pattern": "^(NRM|DED|CLS|WTM|DQF|KPI|REC|TRN|ESC|CAP|HUM|DNA)-\\d{2}$"
+                },
+                "direction": {
+                  "enum": [
+                    "FALL",
+                    "RISE"
+                  ]
+                },
+                "successive_comparisons": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "cumulative_points": {
+                  "type": "number"
+                },
+                "skip_results": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "outcome": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "type",
+                "metric_id",
+                "direction",
+                "successive_comparisons",
+                "cumulative_points",
+                "skip_results",
+                "outcome"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "escalation"
+                },
+                "metric_id": {
+                  "type": "string",
+                  "pattern": "^(NRM|DED|CLS|WTM|DQF|KPI|REC|TRN|ESC|CAP|HUM|DNA)-\\d{2}$"
+                },
+                "level": {
+                  "enum": [
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "severities": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/severity"
+                  },
+                  "minItems": 1
+                },
+                "minimum_consecutive_violations": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "skip_results": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "resolution": {
+                  "const": "HIGHEST_LEVEL_APPLIES"
+                }
+              },
+              "required": [
+                "type",
+                "metric_id",
+                "level",
+                "severities",
+                "minimum_consecutive_violations",
+                "skip_results",
+                "resolution"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "existence_deadline"
+                },
+                "for_each": {
+                  "type": "object",
+                  "minProperties": 1
+                },
+                "match_on": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "match_violation_class": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "match_metric_id": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^(NRM|DED|CLS|WTM|DQF|KPI|REC|TRN|ESC|CAP|HUM|DNA)-\\d{2}$"
+                  },
+                  "minItems": 1
+                },
+                "deadline_day_of_following_month": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 28
+                },
+                "date_field": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "findings": {
+                  "type": "object",
+                  "properties": {
+                    "none": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "late": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "none",
+                    "late"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "type",
+                "for_each",
+                "match_on",
+                "deadline_day_of_following_month",
+                "date_field",
+                "findings"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "action_condition"
+                },
+                "violated_when": {
+                  "$ref": "#/$defs/condition"
+                },
+                "finding": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "type",
+                "violated_when",
+                "finding"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "effectiveness"
+                },
+                "applies_when": {
+                  "$ref": "#/$defs/condition"
+                },
+                "month": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "pass_if_threshold_met": {
+                  "type": "boolean"
+                },
+                "improvement_points": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "causation": {
+                  "const": "NOT_ESTABLISHED_BY_THIS_TEST"
+                }
+              },
+              "required": [
+                "type",
+                "applies_when",
+                "month",
+                "pass_if_threshold_met",
+                "improvement_points",
+                "results",
+                "causation"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "reference_exists"
+                },
+                "applies_when": {
+                  "$ref": "#/$defs/condition"
+                },
+                "field": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "finding": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "type",
+                "applies_when",
+                "field",
+                "finding"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "closure"
+                },
+                "applies_when": {
+                  "$ref": "#/$defs/condition"
+                },
+                "requires": {
+                  "$ref": "#/$defs/condition"
+                },
+                "requires_effectiveness": {
+                  "const": "EFFECTIVE"
+                },
+                "effectiveness_waived_when": {
+                  "$ref": "#/$defs/condition"
+                },
+                "approval_after_effectiveness_month": {
+                  "type": "boolean"
+                },
+                "finding": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "consequence": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "type",
+                "applies_when",
+                "requires",
+                "requires_effectiveness",
+                "effectiveness_waived_when",
+                "approval_after_effectiveness_month",
+                "finding",
+                "consequence"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "violation_class": {
+          "enum": [
+            "PERFORMANCE",
+            "DATA_QUALITY",
+            "DOCUMENTATION"
+          ]
+        },
+        "severity_bands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/band"
+          },
+          "minItems": 1
+        },
+        "required_action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "escalate_to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "interpretation_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "missing_data": {
+          "type": "string",
+          "minLength": 1
+        },
+        "on_evaluation_request": {
+          "enum": [
+            "RETURN_REQUIRES_HUMAN_REVIEW",
+            "RETURN_NOT_EVALUABLE"
+          ]
+        },
+        "responsible_role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source_ref"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "rule_id",
+        "name",
+        "rule_type",
+        "obligation_class",
+        "execution_status",
+        "responsible_role",
+        "source_refs"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "execution_status": {
+                "const": "EXECUTABLE"
+              }
+            },
+            "required": [
+              "execution_status"
+            ]
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "evaluation"
+                ]
+              },
+              {
+                "required": [
+                  "definition"
+                ]
+              }
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "interpretation_reason"
+                  ]
+                },
+                {
+                  "required": [
+                    "missing_data"
+                  ]
+                },
+                {
+                  "required": [
+                    "on_evaluation_request"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution_status": {
+                "const": "HUMAN_INTERPRETATION_REQUIRED"
+              }
+            },
+            "required": [
+              "execution_status"
+            ]
+          },
+          "then": {
+            "required": [
+              "interpretation_reason",
+              "on_evaluation_request"
+            ],
+            "properties": {
+              "on_evaluation_request": {
+                "const": "RETURN_REQUIRES_HUMAN_REVIEW"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "evaluation"
+                  ]
+                },
+                {
+                  "required": [
+                    "definition"
+                  ]
+                },
+                {
+                  "required": [
+                    "missing_data"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "execution_status": {
+                "const": "DATA_NOT_AVAILABLE"
+              }
+            },
+            "required": [
+              "execution_status"
+            ]
+          },
+          "then": {
+            "required": [
+              "missing_data",
+              "on_evaluation_request"
+            ],
+            "properties": {
+              "on_evaluation_request": {
+                "const": "RETURN_NOT_EVALUABLE"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "evaluation"
+                  ]
+                },
+                {
+                  "required": [
+                    "definition"
+                  ]
+                },
+                {
+                  "required": [
+                    "interpretation_reason"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "rule_type": {
+                "const": "KPI_THRESHOLD"
+              },
+              "execution_status": {
+                "const": "EXECUTABLE"
+              }
+            },
+            "required": [
+              "rule_type",
+              "execution_status"
+            ]
+          },
+          "then": {
+            "required": [
+              "violation_class",
+              "severity_bands",
+              "required_action",
+              "evaluation"
+            ],
+            "properties": {
+              "evaluation": {
+                "properties": {
+                  "type": {
+                    "const": "threshold"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "rule_type": {
+                "const": "ESCALATION"
+              }
+            },
+            "required": [
+              "rule_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "escalate_to"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "$schema",
+    "synthetic_data_notice",
+    "policy",
+    "source_document",
+    "evaluation_context",
+    "departments",
+    "data_sources",
+    "status_vocabulary",
+    "delay_reason_placeholders",
+    "condition_language",
+    "derived_fields",
+    "processing_order",
+    "data_quality_requirements",
+    "severity_levels",
+    "lookup_tables",
+    "violation_id_format",
+    "rules",
+    "clause_coverage"
+  ]
+}

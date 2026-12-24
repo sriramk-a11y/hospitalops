@@ -1,4 +1,4 @@
-.PHONY: up down data seed eval-retrieval golden api types web web-check e2e lint test test-unit check
+.PHONY: up down data seed compliance eval-retrieval golden api types web web-check e2e lint test test-unit check
 
 up: ## Start Postgres and Jaeger and wait until Postgres is ready
 	docker compose up -d --wait
@@ -13,6 +13,9 @@ seed: data ## Apply migrations and load the synthetic data
 	uv run python -m hospitalops.db migrate
 	uv run python -m hospitalops.db load
 	uv run python -m hospitalops.knowledge
+
+compliance: ## Check the hospital's records against its SOP and save the results
+	uv run python -m hospitalops.compliance check
 
 eval-retrieval: ## Measure policy search on the labelled questions
 	uv run python -m evals.retrieval

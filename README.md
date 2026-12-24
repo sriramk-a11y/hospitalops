@@ -2,7 +2,7 @@
 
 HospitalOps is a read-only analytics workflow for hospital operations, built with LangGraph. It plans an analysis, gets its figures from typed tools over SQL, drafts a report, and checks every number in the draft against the tool outputs before a person approves it. It uses synthetic data only.
 
-**Status:** Milestone 4 of 6. You ask a question in a web screen, a Verifier checks the draft, and a reviewer edits, approves or rejects it. The workflow uses three MCP servers and the Groq free plan. A fourth server turns approved reports into files.
+**Status:** Milestone 5 has started. It checks hospital records against an SOP, with no AI: run `make compliance` after `make seed`. Milestone 4 is complete. You ask a question in a web screen, a Verifier checks the draft, and a reviewer edits, approves or rejects it. The workflow uses three MCP servers and the Groq free plan. A fourth server turns approved reports into files.
 
 ## Getting started
 
@@ -36,6 +36,7 @@ The tests never call Groq, so `make check` works without a key. `make web-check`
 - [Milestone 2 notes](docs/milestones/m2-mcp-servers.md): the MCP servers, their limits and policy search
 - [Milestone 3 notes](docs/milestones/m3-langgraph-core.md): the workflow, checkpoints, budgets and tracing
 - [Milestone 4 notes](docs/milestones/m4-review-and-screen.md): the Verifier, review, the API and the screen
+- [Milestone 5 notes, part 1](docs/milestones/m5-first-rule.md): one SOP rule, from the policy to a saved verdict
 - [Golden questions: latest run](evals/runs/golden-summary.md)
 - [Decision records](docs/adr/)
 - [Project plan](https://claude.ai/artifact/Nf79rExCrdYQ2JPinamhVo)
