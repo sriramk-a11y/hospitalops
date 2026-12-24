@@ -5,7 +5,9 @@
                                    +-- Send, in parallel --> run_tool (one per call)
                                    |                         retrieve_knowledge
                                    v
-                         collect_evidence -> analyst_writer <--> verifier -> END
+                         collect_evidence -> analyst_writer <--> verifier -> human_review
+                                                    ^                          |
+                                                    +---- reject with notes ---+
 
 Any step can end the run early by setting a status other than "running".
 """
@@ -19,13 +21,14 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
-from langgraph.types import RetryPolicy, Send
+from langgraph.types import Command, RetryPolicy, Send
 from opentelemetry import trace
 
 from hospitalops.config import Settings
 from hospitalops.graph import nodes
 from hospitalops.graph.llm import ChatModel, ModelUnavailable
 from hospitalops.graph.nodes import Deps, Tools
+from hospitalops.graph.review import Decision, check_decision
 from hospitalops.graph.state import AnalysisState, RetrievalTask, checkpoint_serde
 
 tracer = trace.get_tracer("hospitalops.graph")
@@ -39,6 +42,16 @@ def running_or_end(next_step: str) -> Any:
         return next_step if state.status == "running" else END
 
     return route
+
+
+def after_writer(state: AnalysisState) -> str:
+    # A failed redraft goes straight to the reviewer, who gets the last draft that worked.
+    return {"running": "verifier", "awaiting_review": "human_review"}.get(state.status, END)
+
+
+def after_verifier(state: AnalysisState) -> str:
+    # The Verifier leaves the status at "running" only when it wants a fix.
+    return {"running": "analyst_writer", "awaiting_review": "human_review"}.get(state.status, END)
 
 
 def after_validation(state: AnalysisState) -> str | Sequence[Send]:
@@ -75,6 +88,7 @@ def build_graph(
     graph.add_node("collect_evidence", nodes.collect_evidence)
     graph.add_node("analyst_writer", nodes.analyst_writer, timeout=180)
     graph.add_node("verifier", nodes.verifier, timeout=180)
+    graph.add_node("human_review", nodes.human_review)
 
     graph.add_edge(START, "input_guard")
     graph.add_conditional_edges("input_guard", running_or_end("planner"), ["planner", END])
@@ -85,10 +99,14 @@ def build_graph(
     graph.add_edge("run_tool", "collect_evidence")
     graph.add_edge("retrieve_knowledge", "collect_evidence")
     graph.add_edge("collect_evidence", "analyst_writer")
-    graph.add_conditional_edges("analyst_writer", running_or_end("verifier"), ["verifier", END])
-    # The Verifier leaves the status at "running" only when it wants a fix.
     graph.add_conditional_edges(
-        "verifier", running_or_end("analyst_writer"), ["analyst_writer", END]
+        "analyst_writer", after_writer, ["verifier", "human_review", END]
+    )
+    graph.add_conditional_edges(
+        "verifier", after_verifier, ["analyst_writer", "human_review", END]
+    )
+    graph.add_conditional_edges(
+        "human_review", running_or_end("analyst_writer"), ["analyst_writer", END]
     )
     return graph.compile(checkpointer=checkpointer)
 
@@ -106,10 +124,18 @@ async def run_graph(
     deps: Deps,
     thread_id: str,
     question: str | None,
+    decision: Decision | None = None,
 ) -> RunResult:
-    """Start a run, or resume it when question is None. Steps already saved are not redone."""
+    """Start a run, resume it when question is None, or give a paused run its decision.
+
+    Steps already saved are not redone. A decision that no longer fits raises StaleDecision.
+    """
     config: Any = {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT}
-    start = None if question is None else AnalysisState(question=question)
+    start: Any = None if question is None else AnalysisState(question=question)
+    if decision is not None:
+        waiting = await graph.aget_state(config)
+        check_decision(decision, AnalysisState.model_validate(waiting.values))
+        start = Command(resume=decision.model_dump(mode="json"))
     timed_out, unavailable = False, None
     with tracer.start_as_current_span("run") as span:
         span.set_attribute("hospitalops.thread_id", thread_id)
@@ -130,11 +156,16 @@ async def run_graph(
 
 
 async def run_with_postgres(
-    settings: Settings, model: ChatModel, tools: Tools, thread_id: str, question: str | None
+    settings: Settings,
+    model: ChatModel,
+    tools: Tools,
+    thread_id: str,
+    question: str | None,
+    decision: Decision | None = None,
 ) -> RunResult:
     async with AsyncPostgresSaver.from_conn_string(
         settings.graph_database_url, serde=checkpoint_serde()
     ) as saver:
         await saver.setup()
-        graph = build_graph(saver)
-        return await run_graph(graph, Deps(model, tools, settings), thread_id, question)
+        deps = Deps(model, tools, settings)
+        return await run_graph(build_graph(saver), deps, thread_id, question, decision)

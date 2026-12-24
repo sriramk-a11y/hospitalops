@@ -17,12 +17,13 @@ import pytest
 from hospitalops.config import Settings, get_settings
 from hospitalops.graph.build import run_with_postgres
 from hospitalops.graph.planning import check_plan
+from hospitalops.graph.review import Action, Decision, report_hash
 from hospitalops.graph.schemas import AnalysisPlan
 from hospitalops.graph.tools import CALL_LOG, CRASH_AT_CALL, McpTools
 from mcp_servers.analytics import server as analytics
 from mcp_servers.hospital_data import server as hospital_data
 from mcp_servers.knowledge import server as knowledge
-from tests.fakes import ORTHO_PLAN, scripted
+from tests.fakes import ORTHO_PLAN, FakeTools, scripted
 
 pytestmark = [pytest.mark.integration]
 
@@ -46,6 +47,23 @@ async def test_a_run_against_the_real_servers() -> None:
     waits = state.ledger[0].output
     assert waits["a"]["value"] < 16 and waits["b"]["value"] > 30  # the planted November spike
     assert state.passages and all(p.chunk_id.startswith("POL-") for p in state.passages)
+
+
+@pytest.mark.anyio
+async def test_a_paused_run_is_reviewed_over_new_connections() -> None:
+    # Every call opens its own connection and builds its own graph, so all that carries
+    # over between them is the checkpoint in Postgres.
+    settings, model, tools = Settings(otel_exporter_otlp_endpoint=""), scripted(), FakeTools()
+    thread = str(uuid.uuid4())
+    result = await run_with_postgres(settings, model, tools, thread, "Why did waits rise?")
+    for action, status in ((Action.REJECT, "awaiting_review"), (Action.APPROVE, "approved")):
+        assert result.state.draft is not None
+        seen = report_hash(result.state.draft)
+        decision = Decision(action=action, draft_hash=seen, notes="Shorter, please.")
+        result = await run_with_postgres(settings, model, tools, thread, None, decision)
+        assert result.state.status == status
+    assert result.state.review_round == 2
+    assert len(tools.calls) == 4  # the evidence was fetched once, before the first pause
 
 
 def test_the_checkpoint_role_is_walled_off() -> None:

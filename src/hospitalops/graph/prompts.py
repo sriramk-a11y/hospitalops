@@ -141,15 +141,20 @@ def writer_user(
     passages: list[Passage],
     last_draft: Report | None = None,
     problems: list[Problem] | None = None,
+    notes: str = "",
 ) -> str:
     text = f"Question: {question}\n\n{evidence_text(results, passages)}"
-    if last_draft and problems:
-        listed = "\n".join(f"- {describe(problem, last_draft)}" for problem in problems)
+    if last_draft and (problems or notes):
+        text += f"\n\nYour last draft was:\n{last_draft.model_dump_json()}"
+        if notes:
+            text += f"\n\nThe reviewer's notes:\n{notes}"
+        if problems:
+            listed = "\n".join(f"- {describe(problem, last_draft)}" for problem in problems)
+            text += f"\n\nA checker found these problems:\n{listed}"
         text += (
-            f"\n\nYour last draft was:\n{last_draft.model_dump_json()}\n\n"
-            f"A checker found these problems:\n{listed}\n\n"
-            "Write the whole report again. Fix every problem and keep what was right. If the "
-            "evidence cannot support a statement, remove it."
+            "\n\nWrite the whole report again. Deal with every point above and keep what was "
+            "right. If the evidence cannot support a statement, remove it. If the notes ask for "
+            "something the evidence does not hold, say so in limitations."
         )
     return text
 

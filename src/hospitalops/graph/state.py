@@ -15,7 +15,16 @@ from pydantic import BaseModel
 
 from hospitalops.graph.schemas import AnalysisPlan, PolicyQuery, Report
 
-Status = Literal["running", "refused", "planning_failed", "budget_spent", "failed", "awaiting_review"]
+Status = Literal[
+    "running",
+    "refused",
+    "planning_failed",
+    "budget_spent",
+    "failed",
+    "awaiting_review",
+    "approved",
+    "rejected",
+]
 
 
 class ToolCall(BaseModel):
@@ -58,6 +67,14 @@ class Usage(BaseModel):
     @property
     def tokens(self) -> int:
         return self.tokens_in + self.tokens_out
+
+    def __sub__(self, other: "Usage") -> "Usage":
+        return Usage(
+            model_calls=self.model_calls - other.model_calls,
+            tokens_in=self.tokens_in - other.tokens_in,
+            tokens_out=self.tokens_out - other.tokens_out,
+            tool_calls=self.tool_calls - other.tool_calls,
+        )
 
     def __add__(self, other: "Usage") -> "Usage":
         return Usage(
@@ -123,8 +140,15 @@ class AnalysisState(BaseModel):
     ledger: list[ToolResult] = []
     draft: Report | None = None
     problems: list[Problem] = []  # what the Verifier found in the draft
-    revisions: int = 0  # fixes asked for by the Verifier
+    revisions: int = 0  # fixes asked for by the Verifier in this review round
+    review_round: int = 1
+    review_notes: str = ""  # what the reviewer asked for when starting this round
+    round_start: Usage = Usage()  # the usage when this round began; budgets are per round
     usage: Annotated[Usage, add] = Usage()
+
+    @property
+    def round_usage(self) -> Usage:
+        return self.usage - self.round_start
 
 
 # When LangGraph reads a checkpoint back, it rebuilds only the classes on this list.

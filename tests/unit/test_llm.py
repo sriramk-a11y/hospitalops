@@ -2,7 +2,7 @@
 
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from openai import APIConnectionError, BadRequestError, RateLimitError
 from pydantic import SecretStr
@@ -12,7 +12,7 @@ from hospitalops.graph.llm import ModelFailed, ModelUnavailable, OpenAICompatibl
 
 pytestmark = pytest.mark.anyio
 
-REQUEST = httpx.Request("POST", "https://example.test")
+REQUEST = httpx2.Request("POST", "https://example.test")
 
 
 @pytest.fixture
@@ -32,12 +32,12 @@ class Broken:
     ("error", "expected"),
     [
         (
-            RateLimitError("daily limit", response=httpx.Response(429, request=REQUEST), body=None),
+            RateLimitError("daily limit", response=httpx2.Response(429, request=REQUEST), body=None),
             ModelUnavailable,
         ),
         (APIConnectionError(request=REQUEST), ModelUnavailable),
         (
-            BadRequestError("bad schema", response=httpx.Response(400, request=REQUEST), body=None),
+            BadRequestError("bad schema", response=httpx2.Response(400, request=REQUEST), body=None),
             ModelFailed,
         ),
     ],

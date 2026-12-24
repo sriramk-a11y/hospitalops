@@ -11,8 +11,12 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol, cast
 
+from langgraph.errors import GraphInterrupt
 from langgraph.runtime import Runtime
+from langgraph.types import interrupt
 from opentelemetry import trace
+from opentelemetry.trace import Status as SpanStatus
+from opentelemetry.trace import StatusCode
 
 from hospitalops.config import Settings
 from hospitalops.graph.checks import check_report, refusal
@@ -33,6 +37,7 @@ from hospitalops.graph.prompts import (
     planner_user,
     writer_user,
 )
+from hospitalops.graph.review import MAX_REVIEW_ROUNDS, Action, Decision, report_hash
 from hospitalops.graph.schemas import AnalysisPlan, JudgeReport, Report, Scope
 from hospitalops.graph.state import (
     AnalysisState,
@@ -77,8 +82,17 @@ def traced[F: Callable[..., Awaitable[Update]]](step: F) -> F:
 
     @functools.wraps(step)
     async def run(state: Any, *, runtime: Runtime[Deps]) -> Update:
-        with tracer.start_as_current_span(f"step {step.__name__}"):
-            return await step(state, runtime=runtime)
+        with tracer.start_as_current_span(
+            f"step {step.__name__}", record_exception=False, set_status_on_exception=False
+        ) as span:
+            try:
+                return await step(state, runtime=runtime)
+            except GraphInterrupt:
+                raise  # LangGraph's signal for a pause: not an error, so the span stays clean
+            except Exception as error:
+                span.record_exception(error)
+                span.set_status(SpanStatus(StatusCode.ERROR, str(error)))
+                raise
 
     return cast(F, run)
 
@@ -107,7 +121,7 @@ async def planner(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
     deps = runtime.context
     last_plan = state.plan.model_dump_json() if state.plan and state.plan_errors else None
     system, user = planner_system(), planner_user(state.question, state.plan_errors, last_plan)
-    if reason := over_budget(state.usage, deps.settings, estimate_tokens(system, user) + 1500):
+    if reason := over_budget(state.round_usage, deps.settings, estimate_tokens(system, user) + 1500):
         return {"status": "budget_spent", "reason": reason}
     try:
         plan, usage = await deps.model.structured(Role.PLANNER, system, user, AnalysisPlan)
@@ -191,7 +205,9 @@ async def collect_evidence(state: AnalysisState, *, runtime: Runtime[Deps]) -> U
 
 def writer_prompt(state: AnalysisState, problems: list[Problem]) -> str:
     fixes = [problem for problem in problems if problem.needs_fix]
-    return writer_user(state.question, state.ledger, state.passages, state.draft, fixes)
+    return writer_user(
+        state.question, state.ledger, state.passages, state.draft, fixes, state.review_notes
+    )
 
 
 def writer_tokens(prompt: str) -> int:
@@ -200,11 +216,11 @@ def writer_tokens(prompt: str) -> int:
 
 @traced
 async def analyst_writer(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
-    """Write the draft, or write it again when the Verifier found problems in the last one."""
+    """Write the draft, or write it again to fix problems or follow the reviewer's notes."""
     deps = runtime.context
     user = writer_prompt(state, state.problems)
     try:
-        if reason := over_budget(state.usage, deps.settings, writer_tokens(user)):
+        if reason := over_budget(state.round_usage, deps.settings, writer_tokens(user)):
             if state.draft is None:
                 return {"status": "budget_spent", "reason": reason}
             raise ModelFailed(reason)
@@ -224,7 +240,7 @@ async def ask_judge(
     """What the judge found, and what it cost. No answer is a problem, never a pass."""
     user = judge_user(draft, state.ledger, state.passages)
     needed = estimate_tokens(JUDGE_SYSTEM, user) + JUDGE_OUTPUT_ALLOWANCE
-    reason = over_budget(state.usage, deps.settings, needed)
+    reason = over_budget(state.round_usage, deps.settings, needed)
     if reason is None:
         try:
             async with asyncio.timeout(JUDGE_SECONDS):
@@ -259,7 +275,7 @@ async def verifier(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
         )
 
     problems = check_report(state.draft, state.ledger, state.passages)
-    if can_fix(problems, state.usage):
+    if can_fix(problems, state.round_usage):
         return {"problems": problems, "revisions": state.revisions + 1}
     if any(problem.blocking for problem in problems):
         text = "The judge did not run: the code checks already found errors."
@@ -267,6 +283,31 @@ async def verifier(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
         return {"problems": problems, "status": "awaiting_review"}
     judged, usage = await ask_judge(state.draft, state, runtime.context)
     problems += judged
-    if can_fix(problems, state.usage + usage):
+    if can_fix(problems, state.round_usage + usage):
         return {"problems": problems, "revisions": state.revisions + 1, "usage": usage}
     return {"problems": problems, "status": "awaiting_review", "usage": usage}
+
+
+@traced
+async def human_review(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
+    """Pause until a reviewer decides, which may be hours later and in another process.
+
+    On resume LangGraph runs this step again from its first line, so nothing with an effect
+    may come before interrupt().
+    """
+    if state.draft is None:
+        return {"status": "failed", "reason": "There is no draft to review."}
+    answer = interrupt({"draft_hash": report_hash(state.draft), "round": state.review_round})
+    decision = Decision.model_validate(answer)
+    if decision.action is Action.APPROVE:
+        return {"status": "approved"}
+    if decision.action is Action.CLOSE or state.review_round >= MAX_REVIEW_ROUNDS:
+        return {"status": "rejected", "reason": decision.notes}
+    return {
+        "status": "running",
+        "review_round": state.review_round + 1,
+        "review_notes": decision.notes,
+        "revisions": 0,
+        "round_start": state.usage,
+        "problems": [problem for problem in state.problems if problem.needs_fix],
+    }
