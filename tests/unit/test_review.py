@@ -4,9 +4,6 @@ from typing import Any
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
-from opentelemetry import trace
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
@@ -28,14 +25,6 @@ from tests.fakes import FakeTools, honest_writer, scripted
 pytestmark = pytest.mark.anyio
 
 QUESTION = "Why did Orthopaedics waits go up in November?"
-SPANS = InMemorySpanExporter()
-
-
-@pytest.fixture(scope="module", autouse=True)
-def tracing() -> None:
-    provider = TracerProvider()
-    provider.add_span_processor(SimpleSpanProcessor(SPANS))
-    trace.set_tracer_provider(provider)
 
 
 @pytest.fixture
@@ -73,13 +62,12 @@ class Thread:
         return await self.step(decision=Decision(action=action, draft_hash=seen, notes=notes))
 
 
-async def test_the_run_pauses_and_approval_calls_no_model() -> None:
+async def test_the_run_pauses_and_approval_calls_no_model(spans: InMemorySpanExporter) -> None:
     thread = Thread()
-    SPANS.clear()
     paused = await thread.step(QUESTION)
     assert paused.state.status == "awaiting_review"
     # A pause is not an error, so it must not look like one in Jaeger.
-    review = [s for s in SPANS.get_finished_spans() if s.name == "step human_review"]
+    review = [s for s in spans.get_finished_spans() if s.name == "step human_review"]
     assert len(review) == 1
     assert review[0].status.status_code is not StatusCode.ERROR and not review[0].events
     calls = len(thread.model.calls)

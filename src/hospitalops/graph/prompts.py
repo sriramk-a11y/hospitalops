@@ -89,8 +89,9 @@ Writing rules:
   claim cites. A number from a policy needs that passage's id; a number from the data
   needs that result's id, even in a policy point.
 - hypotheses: possible contributing factors that the evidence points to. Each one cites at
-  least one id; leave out a factor that nothing in the evidence supports. Say "may" or "is consistent with". Never
-  write that one thing caused another, in any section: the data is observational.
+  least one id; leave out a factor that nothing in the evidence supports. Say "may" or "is
+  consistent with". Never write that one thing caused another, in any section: the data is
+  observational.
 - policy_points: what the cited policies say that bears on the question.
 - limitations: what the evidence cannot show.
 - recommendations: practical next steps, each tied to evidence.

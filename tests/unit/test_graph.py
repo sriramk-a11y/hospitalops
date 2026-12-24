@@ -4,9 +4,6 @@ from typing import Any
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
-from opentelemetry import trace
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from hospitalops.config import Settings
@@ -20,14 +17,6 @@ from tests.fakes import ORTHO_PLAN, FakeTools, honest_writer, judge_saying, plan
 pytestmark = pytest.mark.anyio
 
 QUESTION = "Why did Orthopaedics waits go up in November?"
-SPANS = InMemorySpanExporter()
-
-
-@pytest.fixture(scope="module", autouse=True)
-def tracing() -> None:
-    provider = TracerProvider()
-    provider.add_span_processor(SimpleSpanProcessor(SPANS))
-    trace.set_tracer_provider(provider)
 
 
 @pytest.fixture
@@ -46,9 +35,8 @@ async def run(
     return await run_graph(graph, deps, "thread-1", question)
 
 
-async def test_a_normal_run_cites_every_result() -> None:
+async def test_a_normal_run_cites_every_result(spans: InMemorySpanExporter) -> None:
     model, tools = scripted(), FakeTools()
-    SPANS.clear()
     state = (await run("Why did Orthopaedics waits go up in November?", model, tools)).state
     assert state.status == "awaiting_review", state.reason
     assert [role for role, _ in model.calls] == [Role.PLANNER, Role.WRITER, Role.JUDGE]
@@ -58,7 +46,7 @@ async def test_a_normal_run_cites_every_result() -> None:
     assert state.draft is not None and len(state.draft.findings) == 3
     assert state.problems == []
     assert state.usage.model_calls == 3 and state.usage.tool_calls == 4
-    names = {span.name for span in SPANS.get_finished_spans()}
+    names = {span.name for span in spans.get_finished_spans()}
     assert {"run", "step planner", "step run_tool", "step analyst_writer", "step verifier"} <= names
 
 
