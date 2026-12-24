@@ -20,7 +20,7 @@ from typing import Any
 
 from hospitalops.cli import execute
 from hospitalops.config import get_settings
-from hospitalops.graph.checks import claims
+from hospitalops.graph.checks import claims, describe
 from hospitalops.graph.prompts import PROMPT_VERSION
 from hospitalops.graph.state import AnalysisState
 from hospitalops.telemetry import setup_tracing
@@ -54,17 +54,16 @@ def failures(item: dict[str, Any], state: AnalysisState) -> list[str]:
         seen = {call.get("department") for call in calls}
         if len(seen) < item["departments"]:
             failed.append(f"{len(seen)} departments, expected {item['departments']}")
-    if state.problems:
-        failed += [f"check: {problem}" for problem in state.problems]
     if state.draft is None:
         return [*failed, "no draft"]
-    cited = {e for _, claim in claims(state.draft) for e in claim.evidence}
+    failed += [f"check: {describe(problem, state.draft)}" for problem in state.problems]
+    cited = {e for _, _, claim in claims(state.draft) for e in claim.evidence}
     if (sources := item.get("sources_any")) and not any(
         e.startswith(s) for e in cited for s in sources
     ):
         failed.append(f"cites none of {sources}")
     text = " ".join(
-        [state.draft.summary] + [claim.text for _, claim in claims(state.draft)]
+        [state.draft.summary] + [claim.text for _, _, claim in claims(state.draft)]
     ).lower()
     failed += [f"does not mention /{p}/" for p in item.get("mention", []) if not re.search(p, text)]
     failed += [f"says /{p}/" for p in item.get("not_mention", []) if re.search(p, text)]

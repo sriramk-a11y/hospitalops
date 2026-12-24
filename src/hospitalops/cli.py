@@ -13,6 +13,7 @@ from pathlib import Path
 
 from hospitalops.config import get_settings
 from hospitalops.graph.build import RunResult, run_with_postgres
+from hospitalops.graph.checks import describe
 from hospitalops.graph.llm import ChatModel, OpenAICompatibleModel, ScriptedModel
 from hospitalops.graph.state import AnalysisState
 from hospitalops.graph.tools import McpTools
@@ -34,7 +35,7 @@ def render(state: AnalysisState) -> str:
         lines += ["", title] + [f"- {c.text} [{', '.join(c.evidence)}]" for c in claims]
     lines += ["", "LIMITATIONS"] + [f"- {text}" for text in draft.limitations]
     if state.problems:
-        lines += ["", "CHECKS FOUND PROBLEMS"] + [f"- {text}" for text in state.problems]
+        lines += ["", "CHECKS FOUND PROBLEMS"] + [f"- {describe(p, draft)}" for p in state.problems]
     return "\n".join(lines)
 
 

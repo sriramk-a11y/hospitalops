@@ -6,6 +6,7 @@ in parallel. Every other field is simply replaced by the step that returns it.
 
 import hashlib
 import json
+from enum import StrEnum
 from operator import add
 from typing import Annotated, Any, Literal
 
@@ -67,6 +68,39 @@ class Usage(BaseModel):
         )
 
 
+class ProblemKind(StrEnum):
+    UNKNOWN_ID = "unknown_id"  # cites an id that does not exist
+    UNCITED = "uncited"  # a claim without the evidence it needs
+    NUMBER = "number"  # a number that is not in the cited evidence
+    DIRECTION = "direction"  # says a value rose when it fell, or the reverse
+    NO_FINDINGS = "no_findings"
+    CAUSAL = "causal"  # states a cause as a fact
+
+
+BLOCKING = frozenset(
+    {ProblemKind.UNKNOWN_ID, ProblemKind.UNCITED, ProblemKind.NUMBER, ProblemKind.DIRECTION}
+)
+
+
+class Problem(BaseModel):
+    """One thing wrong with a draft, and where: the section and the claim's place in it."""
+
+    kind: ProblemKind
+    text: str
+    section: str = ""
+    index: int = 0
+
+    @property
+    def blocking(self) -> bool:
+        """True when a report with this problem must never be approved."""
+        return self.kind in BLOCKING
+
+    @property
+    def needs_fix(self) -> bool:
+        """True when the Writer should try again."""
+        return self.blocking or self.kind in {ProblemKind.NO_FINDINGS, ProblemKind.CAUSAL}
+
+
 class AnalysisState(BaseModel):
     question: str
     status: Status = "running"
@@ -81,7 +115,7 @@ class AnalysisState(BaseModel):
     passages: Annotated[list[Passage], add] = []
     ledger: list[ToolResult] = []
     draft: Report | None = None
-    problems: list[str] = []  # what the final checks found
+    problems: list[Problem] = []  # what the checks found in the draft
     usage: Annotated[Usage, add] = Usage()
 
 
@@ -90,7 +124,16 @@ class AnalysisState(BaseModel):
 CHECKPOINT_TYPES = [
     *[
         ("hospitalops.graph.state", name)
-        for name in ("AnalysisState", "ToolCall", "ToolResult", "Passage", "Usage", "RetrievalTask")
+        for name in (
+            "AnalysisState",
+            "ToolCall",
+            "ToolResult",
+            "Passage",
+            "Usage",
+            "RetrievalTask",
+            "Problem",
+            "ProblemKind",
+        )
     ],
     *[
         ("hospitalops.graph.schemas", name)

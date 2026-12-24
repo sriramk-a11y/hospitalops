@@ -111,7 +111,7 @@ async def test_a_failing_tool_becomes_a_gap() -> None:
     assert state.status == "done"
     assert all(r.error == "compare_periods failed" for r in state.ledger)
     assert state.draft is not None and state.draft.findings == []
-    assert "The report has no findings." in state.problems
+    assert state.problems == []  # with no data at all, an empty report is the honest one
 
 
 async def test_the_token_budget_stops_the_writer() -> None:
