@@ -8,7 +8,7 @@ import uuid
 import psycopg
 import pytest
 
-from hospitalops.config import get_settings
+from hospitalops.config import Settings
 
 pytestmark = pytest.mark.integration
 
@@ -20,11 +20,11 @@ DENIED = psycopg.errors.InsufficientPrivilege
 def refused(url: str, *statements: str) -> None:
     for statement in statements:
         with psycopg.connect(url) as conn, pytest.raises(DENIED):
-            conn.execute(statement)  # type: ignore[call-overload]
+            conn.execute(statement)
 
 
-def test_the_api_role_can_only_add_to_the_audit_log() -> None:
-    url, key = get_settings().app_database_url, uuid.uuid4()
+def test_the_api_role_can_only_add_to_the_audit_log(review_settings: Settings) -> None:
+    url, key = review_settings.app_database_url, uuid.uuid4()
     with psycopg.connect(url) as conn:
         conn.execute(ANALYSIS, (key,))
         conn.execute(AUDIT, (key,))
@@ -36,14 +36,16 @@ def test_the_api_role_can_only_add_to_the_audit_log() -> None:
     )
 
 
-def test_the_api_role_cannot_change_a_report_or_delete_an_analysis() -> None:
+def test_the_api_role_cannot_change_a_report_or_delete_an_analysis(
+    review_settings: Settings,
+) -> None:
     refused(
-        get_settings().app_database_url,
+        review_settings.app_database_url,
         "UPDATE app.reports SET approved_by = 'someone else'",
         "DELETE FROM app.reports",
         "DELETE FROM app.analyses",
         "SELECT count(*) FROM ops.visits",
-        "SELECT count(*) FROM graph.checkpoints",
+        "CREATE TABLE graph.mine (id int)",
     )
 
 
@@ -58,17 +60,21 @@ def test_the_api_role_cannot_change_a_report_or_delete_an_analysis() -> None:
         "TRUNCATE app.reports",
     ],
 )
-def test_even_the_owner_cannot_rewrite_the_record(statement: str) -> None:
+def test_even_the_owner_cannot_rewrite_the_record(
+    statement: str, review_settings: Settings
+) -> None:
     # The trigger fires for the statement, so this holds whether or not there are rows.
     with (
-        psycopg.connect(get_settings().database_url) as conn,
+        psycopg.connect(review_settings.database_url) as conn,
         pytest.raises(psycopg.errors.RaiseException, match="never changed"),
     ):
-        conn.execute(statement)  # type: ignore[call-overload]
+        conn.execute(statement)
 
 
-def test_the_reporting_role_reads_approved_reports_and_nothing_else() -> None:
-    url = get_settings().reports_database_url
+def test_the_reporting_role_reads_approved_reports_and_nothing_else(
+    review_settings: Settings,
+) -> None:
+    url = review_settings.reports_database_url
     with psycopg.connect(url) as conn:
         conn.execute("SELECT count(*) FROM app.reports")
     refused(
@@ -81,7 +87,7 @@ def test_the_reporting_role_reads_approved_reports_and_nothing_else() -> None:
         conn.execute("CREATE TEMP TABLE t (id int)")
 
 
-def test_the_data_roles_cannot_see_reviews() -> None:
-    settings = get_settings()
-    for url in (settings.ops_database_url, settings.kb_database_url, settings.graph_database_url):
+def test_the_data_roles_cannot_see_reviews(review_settings: Settings) -> None:
+    s = review_settings
+    for url in (s.ops_database_url, s.kb_database_url, s.graph_database_url):
         refused(url, "SELECT count(*) FROM app.analyses", "SELECT count(*) FROM app.reports")
