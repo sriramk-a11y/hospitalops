@@ -1,6 +1,6 @@
 # ADR-004: Plan then execute, not a tool-calling loop
 
-Status: accepted, 2026-12-23
+Status: accepted, 2026-12-23; updated 2026-12-24
 
 ## Context
 
@@ -18,6 +18,6 @@ The Planner returns one AnalysisPlan, using only fixed lists of analyses, KPIs, 
 
 - A model can never invent a tool call or its arguments. The checks in `graph/planning.py` decide what runs.
 - The Writer reads untrusted text but cannot act on it, and the Planner never sees it.
-- A normal question takes 2 model calls, whatever the number of tools.
-- The workflow cannot follow up on a surprising result within a run. Milestone 4 adds a bounded loop that can go back for missing data when the Verifier asks for it.
+- A normal question takes 2 model calls, whatever the number of tools. The Verifier's judge (ADR-005) adds a third.
+- The workflow cannot follow up on a surprising result within a run. An earlier version of this record planned a loop that went back for missing data when the Verifier asked. We dropped it: the judge reads policy text, so an injected passage could then have triggered a tool call. A gap is named in the report's limitations, and the reviewer can ask a new question.
 - If a plan is invalid, the Planner gets the errors and its last plan back, at most twice more.

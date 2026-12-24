@@ -3,7 +3,7 @@
     make golden                       # all ten
     uv run python -m evals.golden G01 G04
 
-Each run costs Groq requests (about 2 to 3 a question), so this is run by hand, not in CI.
+Each run costs Groq requests (about 3 a question), so this is run by hand, not in CI.
 The full results go to evals/runs/ (not committed); a summary goes to
 evals/runs/golden-summary.md, which is committed.
 """
@@ -20,9 +20,9 @@ from typing import Any
 
 from hospitalops.cli import execute
 from hospitalops.config import get_settings
-from hospitalops.graph.checks import claims
+from hospitalops.graph.checks import claims, describe
 from hospitalops.graph.prompts import PROMPT_VERSION
-from hospitalops.graph.state import AnalysisState
+from hospitalops.graph.state import AnalysisState, ProblemKind
 from hospitalops.telemetry import setup_tracing
 
 DATASET = Path(__file__).parent / "datasets" / "golden.jsonl"
@@ -42,7 +42,7 @@ def failures(item: dict[str, Any], state: AnalysisState) -> list[str]:
         failed.append(
             f"{state.usage.model_calls} model calls, expected at most {item['max_model_calls']}"
         )
-    if item["status"] != "done":
+    if item["status"] != "awaiting_review":
         return failed
     calls = [{"tool": c.tool, **c.arguments} for c in state.calls]
     for wanted in item.get("calls", []):
@@ -54,21 +54,31 @@ def failures(item: dict[str, Any], state: AnalysisState) -> list[str]:
         seen = {call.get("department") for call in calls}
         if len(seen) < item["departments"]:
             failed.append(f"{len(seen)} departments, expected {item['departments']}")
-    if state.problems:
-        failed += [f"check: {problem}" for problem in state.problems]
     if state.draft is None:
         return [*failed, "no draft"]
-    cited = {e for _, claim in claims(state.draft) for e in claim.evidence}
+    failed += [
+        f"check: {describe(problem, state.draft)}"
+        for problem in state.problems
+        if problem.kind is not ProblemKind.PARTLY
+    ]
+    cited = {e for _, _, claim in claims(state.draft) for e in claim.evidence}
     if (sources := item.get("sources_any")) and not any(
         e.startswith(s) for e in cited for s in sources
     ):
         failed.append(f"cites none of {sources}")
     text = " ".join(
-        [state.draft.summary] + [claim.text for _, claim in claims(state.draft)]
+        [state.draft.summary] + [claim.text for _, _, claim in claims(state.draft)]
     ).lower()
     failed += [f"does not mention /{p}/" for p in item.get("mention", []) if not re.search(p, text)]
     failed += [f"says /{p}/" for p in item.get("not_mention", []) if re.search(p, text)]
     return failed
+
+
+def warnings(state: AnalysisState) -> list[str]:
+    """What the judge found only partly supported: advice for the reviewer, not a failure."""
+    if state.draft is None:
+        return []
+    return [describe(p, state.draft) for p in state.problems if p.kind is ProblemKind.PARTLY]
 
 
 async def run_all(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -84,6 +94,8 @@ async def run_all(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "question": item["question"],
                 "passed": not failed,
                 "failed": failed,
+                "warnings": warnings(state),
+                "fixes": state.revisions,
                 "status": state.status,
                 "seconds": round(time.monotonic() - began, 1),
                 "usage": state.usage.model_dump(),
@@ -103,25 +115,31 @@ def summary(rows: list[dict[str, Any]], started: str) -> str:
         "# Golden questions: latest run",
         "",
         f"Run {started}. Planner {settings.planner_model}, writer {settings.writer_model}, "
+        f"judge {settings.judge_model}, "
         f"reasoning effort {settings.reasoning_effort}, prompts {PROMPT_VERSION}.",
         "",
         f"**{passed} of {len(rows)} passed.** Tokens per question: total {sum(tokens):,}, "
         f"largest {max(tokens):,}.",
         "",
-        "| Id | Result | Status | Model calls | Tokens in | Tokens out | Tool calls | Seconds |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Id | Result | Status | Fixes | Model calls | Tokens in | Tokens out | Tool calls "
+        "| Seconds |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
         u = row["usage"]
         lines.append(
             f"| {row['id']} | {'pass' if row['passed'] else 'FAIL'} | {row['status']} | "
-            f"{u['model_calls']} | {u['tokens_in']:,} | {u['tokens_out']:,} | "
+            f"{row['fixes']} | {u['model_calls']} | {u['tokens_in']:,} | {u['tokens_out']:,} | "
             f"{u['tool_calls']} | {row['seconds']} |"
         )
     failed = [row for row in rows if not row["passed"]]
     if failed:
         lines += ["", "## Failed checks", ""]
         lines += [f"- {row['id']}: " + "; ".join(row["failed"]) for row in failed]
+    warned = [row for row in rows if row["warnings"]]
+    if warned:
+        lines += ["", "## Partly supported, shown to the reviewer", ""]
+        lines += [f"- {row['id']}: {text}" for row in warned for text in row["warnings"]]
     return "\n".join(lines) + "\n"
 
 

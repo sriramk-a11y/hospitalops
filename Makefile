@@ -17,7 +17,7 @@ seed: data ## Apply migrations and load the synthetic data
 eval-retrieval: ## Measure policy search on the labelled questions
 	uv run python -m evals.retrieval
 
-golden: ## Run the 10 golden questions on Groq (uses about 25 requests of the daily 100)
+golden: ## Run the 10 golden questions on Groq (uses 10 to 30 of each model's 100 daily requests)
 	uv run python -m evals.golden
 
 lint:

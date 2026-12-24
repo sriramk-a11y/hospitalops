@@ -1,4 +1,4 @@
-"""The two model roles behind one small interface, with pacing for Groq's free plan.
+"""The three model roles behind one small interface, with pacing for Groq's free plan.
 
 Every model call goes through ChatModel.structured(), which returns a checked Pydantic
 object and the tokens it used. Tests use ScriptedModel, so they never reach Groq.
@@ -6,6 +6,7 @@ object and the tokens it used. Tests use ScriptedModel, so they never reach Groq
 
 import asyncio
 import json
+import re
 import time
 from collections import deque
 from collections.abc import Callable
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from langchain_openai import ChatOpenAI
+from openai import APIError, BadRequestError
 from opentelemetry import trace
 from pydantic import BaseModel, ValidationError
 
@@ -23,13 +25,24 @@ from hospitalops.graph.state import Usage
 tracer = trace.get_tracer("hospitalops.llm")
 
 
+ACCOUNT_ID = re.compile(r"`?\borg_\w+`?")  # Groq puts it in errors, which we show and save
+
+
 class Role(StrEnum):
     PLANNER = "planner"
     WRITER = "writer"
+    JUDGE = "judge"
 
 
 class ModelFailed(Exception):
     """The model gave no valid answer, even after the repair retry."""
+
+
+class ModelUnavailable(Exception):
+    """The model could not be reached or refused the request, such as at the daily limit.
+
+    The run is not at fault, so it can be resumed later from its last checkpoint.
+    """
 
 
 def estimate_tokens(*texts: str) -> int:
@@ -86,14 +99,23 @@ class OpenAICompatibleModel:
     def __init__(self, settings: Settings) -> None:
         if settings.groq_api_key is None:
             raise ModelFailed("GROQ_API_KEY is not set. Add it as a Codespaces secret.")
-        names = {Role.PLANNER: settings.planner_model, Role.WRITER: settings.writer_model}
+        names = {
+            Role.PLANNER: settings.planner_model,
+            Role.WRITER: settings.writer_model,
+            Role.JUDGE: settings.judge_model,
+        }
         self.models = {
             role: ChatOpenAI(
                 model=name,
                 base_url=settings.llm_base_url,
                 api_key=settings.groq_api_key,
                 temperature=0,
-                reasoning_effort=settings.reasoning_effort,
+                reasoning_effort=settings.judge_reasoning_effort
+                if role is Role.JUDGE
+                else settings.reasoning_effort,
+                max_completion_tokens=settings.judge_max_output_tokens
+                if role is Role.JUDGE
+                else None,
                 max_retries=3,  # the OpenAI client waits for Groq's retry-after on a 429
                 timeout=90,
             )
@@ -105,8 +127,24 @@ class OpenAICompatibleModel:
             name: Pacer(settings.requests_per_minute, settings.tokens_per_minute)
             for name in set(names.values())
         }
+        pacers[settings.judge_model].requests_per_minute = min(
+            settings.requests_per_minute, settings.judge_requests_per_minute
+        )
         self.pacers = {role: pacers[name] for role, name in names.items()}
         self.log_prompts = settings.app_env == "dev"
+
+    async def send(self, role: Role, runnable: Any, messages: list[Any]) -> dict[str, Any]:
+        """One request. An API error becomes one of our two exceptions."""
+        try:
+            out: dict[str, Any] = await runnable.ainvoke(messages)
+        except BadRequestError as error:
+            raise ModelFailed(f"the {role} request was refused: {error.message}") from error
+        except APIError as error:
+            raise ModelUnavailable(
+                f"the {role} model {self.names[role]} is unavailable: "
+                + ACCOUNT_ID.sub("(yours)", error.message)
+            ) from error
+        return out
 
     async def structured[T: BaseModel](
         self, role: Role, system: str, user: str, schema: type[T]
@@ -123,7 +161,7 @@ class OpenAICompatibleModel:
                 span.set_attribute("hospitalops.attempt", attempt + 1)
                 if self.log_prompts:
                     span.set_attribute("hospitalops.prompt", user[:8000])
-                out: dict[str, Any] = await runnable.ainvoke(messages)
+                out = await self.send(role, runnable, messages)
                 tokens = getattr(out["raw"], "usage_metadata", None) or {}
                 call = Usage(
                     model_calls=1,
@@ -164,7 +202,7 @@ class ScriptedModel:
 
     @classmethod
     def from_file(cls, path: Path) -> "ScriptedModel":
-        """Fixed answers from a JSON file with "planner" and "writer" keys."""
+        """Fixed answers from a JSON file with "planner", "writer" and "judge" keys."""
         answers: dict[str, dict[str, Any]] = json.loads(path.read_text())
         return cls({Role(role): fixed(answer) for role, answer in answers.items()})
 
