@@ -1,6 +1,7 @@
 """Settings, read from the environment or a local .env file."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -19,6 +20,10 @@ class Settings(BaseSettings):
     kb_database_url: str = "postgresql://ro_kb:devpassword@localhost:5432/hospitalops"
     # The workflow's checkpoints. This role can write only to the graph schema.
     graph_database_url: str = "postgresql://rw_graph:devpassword@localhost:5432/hospitalops"
+    # The API's analyses, approvals and audit log. This role can only add to the audit log.
+    app_database_url: str = "postgresql://rw_app:devpassword@localhost:5432/hospitalops"
+    # The reporting server. This role reads approved reports and nothing else.
+    reports_database_url: str = "postgresql://ro_reports:devpassword@localhost:5432/hospitalops"
     embed_model: str = "BAAI/bge-small-en-v1.5"
 
     # Models. The key comes from a Codespaces secret, never from a file in the repo.
@@ -37,6 +42,11 @@ class Settings(BaseSettings):
     # Groq free plan limits for each model (checked 2026-12-24).
     requests_per_minute: int = 10
     tokens_per_minute: int = 8000
+
+    # The API. The secret signs the session cookie; in dev a random one is made at startup.
+    session_secret: SecretStr | None = None
+    # A JSON file with fixed model answers, for tests and trying the screen without Groq.
+    scripted_model: Path | None = None
 
     # Budgets for one run.
     max_tool_calls_per_run: int = 25

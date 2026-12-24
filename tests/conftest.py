@@ -8,6 +8,9 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
+from hospitalops.config import Settings
+from tests.throwaway import throwaway_database
+
 
 @pytest.fixture(scope="session")
 def exporter() -> InMemorySpanExporter:
@@ -24,3 +27,9 @@ def spans(exporter: InMemorySpanExporter) -> Iterator[InMemorySpanExporter]:
     """The spans this test has produced."""
     exporter.clear()
     yield exporter
+
+
+@pytest.fixture(scope="session")
+def review_settings() -> Iterator[Settings]:
+    with throwaway_database() as settings:
+        yield settings

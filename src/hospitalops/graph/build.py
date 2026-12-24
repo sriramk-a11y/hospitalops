@@ -13,7 +13,7 @@ Any step can end the run early by setting a status other than "running".
 """
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -121,9 +121,11 @@ async def run_graph(
     thread_id: str,
     question: str | None,
     decision: Decision | None = None,
+    on_step: Callable[[str, bool], None] | None = None,
 ) -> RunResult:
     """Start a run, resume it when question is None, or give a paused run its decision.
 
+    on_step is told when each step starts (False) and finishes (True).
     Steps already saved are not redone. A decision that no longer fits raises StaleDecision.
     """
     config: Any = {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT}
@@ -139,7 +141,13 @@ async def run_graph(
         try:
             async with asyncio.timeout(deps.settings.max_run_seconds):
                 # durability="sync": a step counts as done only once its checkpoint is saved.
-                await graph.ainvoke(start, config, context=deps, durability="sync")
+                stream = graph.astream(
+                    start, config, context=deps, durability="sync", stream_mode="tasks"
+                )
+                async for task in stream:
+                    # The review pause is not progress: the run ends there and waits.
+                    if on_step and task["name"] != "human_review":
+                        on_step(task["name"], "result" in task)
         except TimeoutError:
             timed_out = True
         except ModelUnavailable as error:

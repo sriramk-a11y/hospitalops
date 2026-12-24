@@ -29,9 +29,16 @@ SERVERS = {
     "trend_test": "analytics",
     "get_waits_by_hour": "hospital_data",
     "search_policies": "knowledge",
+    "render_report": "reporting",
 }
-DATA_TOOLS = frozenset(SERVERS) - {"search_policies"}
+# Which tools each kind of step may use. Every tool is named, so a new one starts with none.
+DATA_TOOLS = frozenset(
+    {"compute_kpi", "compare_periods", "detect_anomalies", "trend_test", "get_waits_by_hour"}
+)
 POLICY_TOOLS = frozenset({"search_policies"})
+REPORT_TOOLS = frozenset({"render_report"})  # the API's download, never a workflow run
+
+SECRETS = frozenset({"GROQ_API_KEY", "SESSION_SECRET"})  # no MCP server needs these
 
 # Test hooks, read from the environment so they also work in a separate process.
 CALL_LOG = "HOSPITALOPS_CALL_LOG"  # append a line for every call that starts and ends
@@ -62,14 +69,16 @@ class McpTools:
             yield cls(clients)
 
     @staticmethod
-    def stdio_servers() -> dict[str, StdioServerParameters]:
-        """Each server in its own process, as in production. The model key stays here."""
-        env = {key: value for key, value in os.environ.items() if key != "GROQ_API_KEY"}
+    def stdio_servers(
+        tools: frozenset[str] = DATA_TOOLS | POLICY_TOOLS, **extra_env: str
+    ) -> dict[str, StdioServerParameters]:
+        """The servers behind these tools, each in its own process. Our secrets stay here."""
+        env = {key: value for key, value in os.environ.items() if key not in SECRETS} | extra_env
         return {
             name: StdioServerParameters(
                 command=sys.executable, args=["-m", f"mcp_servers.{name}"], env=env
             )
-            for name in set(SERVERS.values())
+            for name in {SERVERS[tool] for tool in tools}
         }
 
     def record(self, call_id: str, event: str) -> None:
