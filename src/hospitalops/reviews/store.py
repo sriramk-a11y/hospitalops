@@ -44,7 +44,9 @@ class Evidence(BaseModel):
     passages: list[Passage] = []
 
 
-class Analysis(BaseModel):
+class AnalysisSummary(BaseModel):
+    """What a list of analyses shows."""
+
     id: UUID
     question: str
     asked_by: str
@@ -53,6 +55,9 @@ class Analysis(BaseModel):
     created_at: datetime
     updated_at: datetime
     review_round: int
+
+
+class Analysis(AnalysisSummary):
     draft: Report | None
     draft_hash: str | None
     problems: list[Problem]
@@ -130,14 +135,15 @@ def lock(conn: Conn, key: UUID) -> Analysis:
     return Analysis.model_validate(row)
 
 
-def recent(conn: Conn, asked_by: str | None = None, limit: int = 100) -> list[Analysis]:
+def recent(conn: Conn, asked_by: str | None = None, limit: int = 100) -> list[AnalysisSummary]:
     """The newest analyses: one person's, or everyone's."""
     rows = conn.execute(
-        "SELECT * FROM app.analyses WHERE %(who)s::text IS NULL OR asked_by = %(who)s "
+        "SELECT id, question, asked_by, status, reason, created_at, updated_at, review_round "
+        "FROM app.analyses WHERE %(who)s::text IS NULL OR asked_by = %(who)s "
         "ORDER BY created_at DESC LIMIT %(limit)s",
         {"who": asked_by, "limit": limit},
     )
-    return [Analysis.model_validate(row) for row in rows]
+    return [AnalysisSummary.model_validate(row) for row in rows]
 
 
 def get_report(conn: Conn, key: UUID) -> SavedReport | None:
@@ -201,6 +207,18 @@ def stop(conn: Conn, key: UUID, reason: str) -> None:
         (reason, key),
     )
     record(conn, key, SYSTEM, "stopped", reason=reason)
+
+
+def retry(conn: Conn, key: UUID, actor: str) -> bool:
+    """Queue a stopped analysis again. False when it is not stopped."""
+    changed = conn.execute(
+        "UPDATE app.analyses SET status = 'queued', reason = NULL, queued_at = now(), "
+        "updated_at = now() WHERE id = %s AND status = 'stopped'",
+        (key,),
+    ).rowcount
+    if changed:
+        record(conn, key, actor, "retried")
+    return bool(changed)
 
 
 def undelivered(conn: Conn) -> list[Analysis]:

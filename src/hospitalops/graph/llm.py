@@ -98,7 +98,7 @@ class OpenAICompatibleModel:
 
     def __init__(self, settings: Settings) -> None:
         if settings.groq_api_key is None:
-            raise ModelFailed("GROQ_API_KEY is not set. Add it as a Codespaces secret.")
+            raise ModelUnavailable("GROQ_API_KEY is not set. Add it as a Codespaces secret.")
         names = {
             Role.PLANNER: settings.planner_model,
             Role.WRITER: settings.writer_model,
@@ -184,11 +184,12 @@ class OpenAICompatibleModel:
 Responder = Callable[[str, str], BaseModel | dict[str, Any]]
 
 
-def fixed(answer: dict[str, Any]) -> Responder:
-    """A responder that gives the same answer every time."""
+def fixed(answers: list[dict[str, Any]]) -> Responder:
+    """A responder that gives these answers in turn, then repeats the last one."""
+    queue = list(answers)
 
     def respond(system: str, user: str) -> dict[str, Any]:
-        return answer
+        return queue.pop(0) if len(queue) > 1 else queue[0]
 
     return respond
 
@@ -202,9 +203,17 @@ class ScriptedModel:
 
     @classmethod
     def from_file(cls, path: Path) -> "ScriptedModel":
-        """Fixed answers from a JSON file with "planner", "writer" and "judge" keys."""
-        answers: dict[str, dict[str, Any]] = json.loads(path.read_text())
-        return cls({Role(role): fixed(answer) for role, answer in answers.items()})
+        """Fixed answers from a JSON file with "planner", "writer" and "judge" keys.
+
+        Each has one answer, or a list of answers to give in turn.
+        """
+        answers: dict[str, Any] = json.loads(path.read_text())
+        return cls(
+            {
+                Role(role): fixed(answer if isinstance(answer, list) else [answer])
+                for role, answer in answers.items()
+            }
+        )
 
     async def structured[T: BaseModel](
         self, role: Role, system: str, user: str, schema: type[T]

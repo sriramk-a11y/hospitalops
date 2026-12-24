@@ -1,6 +1,7 @@
 """Settings, read from the environment or a local .env file."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -41,6 +42,11 @@ class Settings(BaseSettings):
     # Groq free plan limits for each model (checked 2026-12-24).
     requests_per_minute: int = 10
     tokens_per_minute: int = 8000
+
+    # The API. The secret signs the session cookie; in dev a random one is made at startup.
+    session_secret: SecretStr | None = None
+    # A JSON file with fixed model answers, for tests and trying the screen without Groq.
+    scripted_model: Path | None = None
 
     # Budgets for one run.
     max_tool_calls_per_run: int = 25
