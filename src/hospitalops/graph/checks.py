@@ -103,7 +103,7 @@ CLAUSES = re.compile(r"(?<=[.!?;:,])\s+|\s(?:while|whereas|but|although|and)\s")
 CHANGES = ("change", "change_percent")
 
 CAUSE = re.compile(
-    r"\b(caus(?:e|es|ed|ing)|due to|because|led to|leads to|result(?:s|ed) in|(?:a |the )?result of|"
+    r"\b(caus(?:e|es|ed|ing)|due to|because|led to|leads to|result(?:s|ed) in|result of|"
     r"driven by|drove|attributable to|owing to|responsible for|thanks to)\b",
     re.IGNORECASE,
 )

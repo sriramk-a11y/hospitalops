@@ -35,7 +35,7 @@ def render(state: AnalysisState) -> str:
         lines += ["", title] + [f"- {c.text} [{', '.join(c.evidence)}]" for c in claims]
     lines += ["", "LIMITATIONS"] + [f"- {text}" for text in draft.limitations]
     if state.problems:
-        lines += ["", "CHECKS FOUND PROBLEMS"] + [f"- {describe(p, draft)}" for p in state.problems]
+        lines += ["", "THE VERIFIER FOUND PROBLEMS"] + [f"- {describe(p, draft)}" for p in state.problems]
     return "\n".join(lines)
 
 
@@ -78,7 +78,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     if result.timed_out:
         print(f"The run hit its time limit. Resume it with: hospitalops resume {thread_id}")
-    return 0 if state.status == "done" else 1
+    if result.unavailable:
+        print(f"Stopped: {result.unavailable}")
+        print(f"Resume it later with: hospitalops resume {thread_id}")
+    return 0 if state.status == "awaiting_review" else 1
 
 
 if __name__ == "__main__":

@@ -1,10 +1,11 @@
-"""The steps of the workflow. Two call a model (planner and analyst_writer); the rest are code.
+"""The steps of the workflow. Three call a model (planner, analyst_writer and verifier).
 
 Each step reads the state and returns only the fields it changes. Its dependencies (the
 model, the MCP tools, the settings) arrive through LangGraph's runtime context, so tests
 can pass fakes.
 """
 
+import asyncio
 import functools
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
@@ -15,13 +16,29 @@ from opentelemetry import trace
 
 from hospitalops.config import Settings
 from hospitalops.graph.checks import check_report, refusal
-from hospitalops.graph.llm import ChatModel, ModelFailed, Role, estimate_tokens
+from hospitalops.graph.judge import judge_problems
+from hospitalops.graph.llm import (
+    ChatModel,
+    ModelFailed,
+    ModelUnavailable,
+    Role,
+    estimate_tokens,
+)
 from hospitalops.graph.planning import check_plan
-from hospitalops.graph.prompts import WRITER_SYSTEM, planner_system, planner_user, writer_user
-from hospitalops.graph.schemas import AnalysisPlan, Report, Scope
+from hospitalops.graph.prompts import (
+    JUDGE_SYSTEM,
+    WRITER_SYSTEM,
+    judge_user,
+    planner_system,
+    planner_user,
+    writer_user,
+)
+from hospitalops.graph.schemas import AnalysisPlan, JudgeReport, Report, Scope
 from hospitalops.graph.state import (
     AnalysisState,
     Passage,
+    Problem,
+    ProblemKind,
     RetrievalTask,
     ToolCall,
     ToolResult,
@@ -35,6 +52,8 @@ MAX_PLANNER_ATTEMPTS = 3
 PASSAGES_PER_QUERY = 5
 MAX_PASSAGES = 8
 WRITER_OUTPUT_ALLOWANCE = 3000  # tokens kept free for the report and the model's reasoning
+JUDGE_OUTPUT_ALLOWANCE = 2000
+JUDGE_SECONDS = 150  # then the draft goes to the reviewer without a judge
 
 
 class Tools(Protocol):
@@ -170,22 +189,84 @@ async def collect_evidence(state: AnalysisState, *, runtime: Runtime[Deps]) -> U
     return {"ledger": ledger}
 
 
+def writer_prompt(state: AnalysisState, problems: list[Problem]) -> str:
+    fixes = [problem for problem in problems if problem.needs_fix]
+    return writer_user(state.question, state.ledger, state.passages, state.draft, fixes)
+
+
+def writer_tokens(prompt: str) -> int:
+    return estimate_tokens(WRITER_SYSTEM, prompt) + WRITER_OUTPUT_ALLOWANCE
+
+
 @traced
 async def analyst_writer(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
+    """Write the draft, or write it again when the Verifier found problems in the last one."""
     deps = runtime.context
-    user = writer_user(state.question, state.ledger, state.passages)
-    needed = estimate_tokens(WRITER_SYSTEM, user) + WRITER_OUTPUT_ALLOWANCE
-    if reason := over_budget(state.usage, deps.settings, needed):
-        return {"status": "budget_spent", "reason": reason}
+    user = writer_prompt(state, state.problems)
     try:
+        if reason := over_budget(state.usage, deps.settings, writer_tokens(user)):
+            if state.draft is None:
+                return {"status": "budget_spent", "reason": reason}
+            raise ModelFailed(reason)
         draft, usage = await deps.model.structured(Role.WRITER, WRITER_SYSTEM, user, Report)
     except ModelFailed as error:
-        return {"status": "failed", "reason": str(error)}
+        if state.draft is None:
+            return {"status": "failed", "reason": str(error)}
+        # There is an earlier draft, so the reviewer gets that one with its problems.
+        failed = Problem(kind=ProblemKind.REDRAFT_FAILED, text=f"The last fix failed: {error}")
+        return {"status": "awaiting_review", "problems": [*state.problems, failed]}
     return {"draft": draft, "usage": usage}
 
 
+async def ask_judge(
+    draft: Report, state: AnalysisState, deps: Deps
+) -> tuple[list[Problem], Usage]:
+    """What the judge found, and what it cost. No answer is a problem, never a pass."""
+    user = judge_user(draft, state.ledger, state.passages)
+    needed = estimate_tokens(JUDGE_SYSTEM, user) + JUDGE_OUTPUT_ALLOWANCE
+    reason = over_budget(state.usage, deps.settings, needed)
+    if reason is None:
+        try:
+            async with asyncio.timeout(JUDGE_SECONDS):
+                answer, usage = await deps.model.structured(
+                    Role.JUDGE, JUDGE_SYSTEM, user, JudgeReport
+                )
+            return judge_problems(draft, answer), usage
+        except (ModelFailed, ModelUnavailable) as error:
+            reason = str(error)
+        except TimeoutError:
+            reason = f"no answer within {JUDGE_SECONDS} seconds"
+    text = f"The judge did not run: {reason}"
+    return [Problem(kind=ProblemKind.JUDGE_DID_NOT_RUN, text=text)], Usage()
+
+
 @traced
-async def finish(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
+async def verifier(state: AnalysisState, *, runtime: Runtime[Deps]) -> Update:
+    """Check the draft with code, then with the judge. Send it back or on to the reviewer.
+
+    The judge costs a request, so it only reads a draft that the code checks have passed,
+    or one that has no fixes left and no problem that blocks approval.
+    """
     if state.draft is None:
         return {"status": "failed", "reason": "The writer returned no draft."}
-    return {"status": "done", "problems": check_report(state.draft, state.ledger, state.passages)}
+    settings = runtime.context.settings
+
+    def can_fix(problems: list[Problem], usage: Usage) -> bool:
+        return (
+            any(problem.needs_fix for problem in problems)
+            and state.revisions < settings.max_revisions
+            and not over_budget(usage, settings, writer_tokens(writer_prompt(state, problems)))
+        )
+
+    problems = check_report(state.draft, state.ledger, state.passages)
+    if can_fix(problems, state.usage):
+        return {"problems": problems, "revisions": state.revisions + 1}
+    if any(problem.blocking for problem in problems):
+        text = "The judge did not run: the code checks already found errors."
+        problems.append(Problem(kind=ProblemKind.JUDGE_DID_NOT_RUN, text=text))
+        return {"problems": problems, "status": "awaiting_review"}
+    judged, usage = await ask_judge(state.draft, state, runtime.context)
+    problems += judged
+    if can_fix(problems, state.usage + usage):
+        return {"problems": problems, "revisions": state.revisions + 1, "usage": usage}
+    return {"problems": problems, "status": "awaiting_review", "usage": usage}

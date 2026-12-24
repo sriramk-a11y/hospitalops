@@ -16,6 +16,8 @@ import pytest
 
 from hospitalops.config import Settings, get_settings
 from hospitalops.graph.build import run_with_postgres
+from hospitalops.graph.planning import check_plan
+from hospitalops.graph.schemas import AnalysisPlan
 from hospitalops.graph.tools import CALL_LOG, CRASH_AT_CALL, McpTools
 from mcp_servers.analytics import server as analytics
 from mcp_servers.hospital_data import server as hospital_data
@@ -39,7 +41,7 @@ async def test_a_run_against_the_real_servers() -> None:
             settings, scripted(), tools, str(uuid.uuid4()), "Why did Orthopaedics waits rise?"
         )
     state = result.state
-    assert state.status == "done", state.reason
+    assert state.status == "awaiting_review", state.reason
     assert state.problems == []
     waits = state.ledger[0].output
     assert waits["a"]["value"] < 16 and waits["b"]["value"] > 30  # the planted November spike
@@ -75,6 +77,7 @@ def test_a_killed_run_resumes_without_repeating_finished_calls(tmp_path: Path) -
     requests = [
         dict(request, departments=["ORTHO", "CARDIO"]) for request in ORTHO_PLAN["data_requests"]
     ]
+    waits = check_plan(AnalysisPlan.model_validate(ORTHO_PLAN), 25).calls[0]
     script = tmp_path / "model.json"
     script.write_text(
         json.dumps(
@@ -82,11 +85,17 @@ def test_a_killed_run_resumes_without_repeating_finished_calls(tmp_path: Path) -
                 "planner": ORTHO_PLAN | {"data_requests": requests},
                 "writer": {
                     "summary": "Scripted.",
-                    "findings": [],
+                    "findings": [{"text": "Waits were compared.", "evidence": [waits.call_id]}],
                     "hypotheses": [],
                     "policy_points": [],
                     "limitations": ["Scripted test report."],
                     "recommendations": [],
+                },
+                "judge": {
+                    "verdicts": [
+                        {"claim": claim, "support": "supported", "reason": "Scripted."}
+                        for claim in ("summary", "findings-1")
+                    ]
                 },
             }
         )
@@ -100,7 +109,7 @@ def test_a_killed_run_resumes_without_repeating_finished_calls(tmp_path: Path) -
     assert first.returncode == -9, first.stderr  # killed with SIGKILL, no clean-up ran
     second = cli("resume", thread, "--scripted-model", str(script), env=env)
     assert second.returncode == 0, second.stdout + second.stderr
-    assert "status done" in second.stdout
+    assert "status awaiting_review" in second.stdout
 
     events = [json.loads(line) for line in log.read_text().splitlines()]
     first_pid, second_pid = events[0]["pid"], events[-1]["pid"]

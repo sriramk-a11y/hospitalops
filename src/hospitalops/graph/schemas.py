@@ -1,6 +1,7 @@
-"""What the two models must return: the Planner's AnalysisPlan and the Writer's Report.
+"""What the models must return: the Planner's AnalysisPlan, the Writer's Report and the
+judge's JudgeReport.
 
-Both are sent to the model as a strict JSON schema, so every field is required. Groq's
+All are sent to the model as a strict JSON schema, so every field is required. Groq's
 strict mode also refuses a choice between types (such as "an enum or null"), so an unused
 value is an empty string or a "none" member instead of null.
 """
@@ -94,3 +95,19 @@ class Report(Strict):
     policy_points: list[Claim] = Field(description="What the policies say that is relevant.")
     limitations: list[str]
     recommendations: list[Claim]
+
+
+class Support(StrEnum):
+    SUPPORTED = "supported"
+    PARTLY = "partly"
+    UNSUPPORTED = "unsupported"
+
+
+class Verdict(Strict):
+    claim: str = Field(description="The id of the claim, such as findings-1.")
+    support: Support
+    reason: str = Field(description="One short sentence that says why.")
+
+
+class JudgeReport(Strict):
+    verdicts: list[Verdict] = Field(description="One verdict for every claim.")

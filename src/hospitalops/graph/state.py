@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from hospitalops.graph.schemas import AnalysisPlan, PolicyQuery, Report
 
-Status = Literal["running", "refused", "planning_failed", "budget_spent", "failed", "done"]
+Status = Literal["running", "refused", "planning_failed", "budget_spent", "failed", "awaiting_review"]
 
 
 class ToolCall(BaseModel):
@@ -75,11 +75,18 @@ class ProblemKind(StrEnum):
     DIRECTION = "direction"  # says a value rose when it fell, or the reverse
     NO_FINDINGS = "no_findings"
     CAUSAL = "causal"  # states a cause as a fact
+    # From the judge. These never block approval: a model's opinion is advice.
+    UNSUPPORTED = "unsupported"
+    PARTLY = "partly"
+    NOT_JUDGED = "not_judged"  # the judge skipped this claim
+    JUDGE_DID_NOT_RUN = "judge_did_not_run"
+    REDRAFT_FAILED = "redraft_failed"  # the draft is the last one that worked
 
 
 BLOCKING = frozenset(
     {ProblemKind.UNKNOWN_ID, ProblemKind.UNCITED, ProblemKind.NUMBER, ProblemKind.DIRECTION}
 )
+FIXABLE = frozenset({ProblemKind.NO_FINDINGS, ProblemKind.CAUSAL, ProblemKind.UNSUPPORTED})
 
 
 class Problem(BaseModel):
@@ -98,7 +105,7 @@ class Problem(BaseModel):
     @property
     def needs_fix(self) -> bool:
         """True when the Writer should try again."""
-        return self.blocking or self.kind in {ProblemKind.NO_FINDINGS, ProblemKind.CAUSAL}
+        return self.blocking or self.kind in FIXABLE
 
 
 class AnalysisState(BaseModel):
@@ -115,7 +122,8 @@ class AnalysisState(BaseModel):
     passages: Annotated[list[Passage], add] = []
     ledger: list[ToolResult] = []
     draft: Report | None = None
-    problems: list[Problem] = []  # what the checks found in the draft
+    problems: list[Problem] = []  # what the Verifier found in the draft
+    revisions: int = 0  # fixes asked for by the Verifier
     usage: Annotated[Usage, add] = Usage()
 
 

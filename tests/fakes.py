@@ -1,11 +1,11 @@
-"""Fakes for workflow tests: a scripted planner and writer, and MCP tools without a server."""
+"""Fakes for workflow tests: a scripted planner, writer and judge, and MCP tools without a server."""
 
 import json
 import re
 from collections.abc import Mapping
 from typing import Any
 
-from hospitalops.graph.llm import Role, ScriptedModel
+from hospitalops.graph.llm import Responder, Role, ScriptedModel
 from hospitalops.graph.schemas import AnalysisPlan, Claim, Report
 from hospitalops.graph.tools import ToolFailed
 
@@ -61,14 +61,48 @@ def honest_writer(system: str, user: str) -> Report:
     )
 
 
-def scripted(*plans: AnalysisPlan) -> ScriptedModel:
-    """A model whose planner returns the plans in turn, then keeps the last one."""
+def judged_claims(user: str) -> list[dict[str, Any]]:
+    block = user.split("Claims, one per line:\n", 1)[1].split("\n\n", 1)[0]
+    return [json.loads(line) for line in block.splitlines()]
+
+
+def judge_saying(support: str, *ids: str) -> Responder:
+    """A judge that gives this verdict on the named claims (or all), and supports the rest."""
+
+    def judge(system: str, user: str) -> dict[str, Any]:
+        return {
+            "verdicts": [
+                {
+                    "claim": claim["id"],
+                    "support": support if not ids or claim["id"] in ids else "supported",
+                    "reason": "a test reason",
+                }
+                for claim in judged_claims(user)
+            ]
+        }
+
+    return judge
+
+
+def scripted(
+    *plans: AnalysisPlan, writer: Responder | None = None, judge: Responder | None = None
+) -> ScriptedModel:
+    """A model whose planner returns the plans in turn, then keeps the last one.
+
+    By default the writer is honest and the judge supports every claim.
+    """
     queue = list(plans) or [plan()]
 
     def planner(system: str, user: str) -> AnalysisPlan:
         return queue.pop(0) if len(queue) > 1 else queue[0]
 
-    return ScriptedModel({Role.PLANNER: planner, Role.WRITER: honest_writer})
+    return ScriptedModel(
+        {
+            Role.PLANNER: planner,
+            Role.WRITER: writer or honest_writer,
+            Role.JUDGE: judge or judge_saying("supported"),
+        }
+    )
 
 
 class FakeTools:

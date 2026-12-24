@@ -5,7 +5,7 @@
                                    +-- Send, in parallel --> run_tool (one per call)
                                    |                         retrieve_knowledge
                                    v
-                         collect_evidence -> analyst_writer -> finish
+                         collect_evidence -> analyst_writer <--> verifier -> END
 
 Any step can end the run early by setting a status other than "running".
 """
@@ -24,7 +24,7 @@ from opentelemetry import trace
 
 from hospitalops.config import Settings
 from hospitalops.graph import nodes
-from hospitalops.graph.llm import ChatModel
+from hospitalops.graph.llm import ChatModel, ModelUnavailable
 from hospitalops.graph.nodes import Deps, Tools
 from hospitalops.graph.state import AnalysisState, RetrievalTask, checkpoint_serde
 
@@ -74,7 +74,7 @@ def build_graph(
     )
     graph.add_node("collect_evidence", nodes.collect_evidence)
     graph.add_node("analyst_writer", nodes.analyst_writer, timeout=180)
-    graph.add_node("finish", nodes.finish)
+    graph.add_node("verifier", nodes.verifier, timeout=180)
 
     graph.add_edge(START, "input_guard")
     graph.add_conditional_edges("input_guard", running_or_end("planner"), ["planner", END])
@@ -85,8 +85,11 @@ def build_graph(
     graph.add_edge("run_tool", "collect_evidence")
     graph.add_edge("retrieve_knowledge", "collect_evidence")
     graph.add_edge("collect_evidence", "analyst_writer")
-    graph.add_conditional_edges("analyst_writer", running_or_end("finish"), ["finish", END])
-    graph.add_edge("finish", END)
+    graph.add_conditional_edges("analyst_writer", running_or_end("verifier"), ["verifier", END])
+    # The Verifier leaves the status at "running" only when it wants a fix.
+    graph.add_conditional_edges(
+        "verifier", running_or_end("analyst_writer"), ["analyst_writer", END]
+    )
     return graph.compile(checkpointer=checkpointer)
 
 
@@ -95,6 +98,7 @@ class RunResult:
     thread_id: str
     state: AnalysisState
     timed_out: bool = False
+    unavailable: str | None = None  # why a model could not be used; the run can be resumed
 
 
 async def run_graph(
@@ -106,7 +110,7 @@ async def run_graph(
     """Start a run, or resume it when question is None. Steps already saved are not redone."""
     config: Any = {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT}
     start = None if question is None else AnalysisState(question=question)
-    timed_out = False
+    timed_out, unavailable = False, None
     with tracer.start_as_current_span("run") as span:
         span.set_attribute("hospitalops.thread_id", thread_id)
         span.set_attribute("hospitalops.resumed", question is None)
@@ -116,11 +120,13 @@ async def run_graph(
                 await graph.ainvoke(start, config, context=deps, durability="sync")
         except TimeoutError:
             timed_out = True
+        except ModelUnavailable as error:
+            unavailable = str(error)
         snapshot = await graph.aget_state(config)
         state = AnalysisState.model_validate(snapshot.values)
         span.set_attribute("hospitalops.status", state.status)
         span.set_attribute("hospitalops.tokens", state.usage.tokens)
-    return RunResult(thread_id=thread_id, state=state, timed_out=timed_out)
+    return RunResult(thread_id, state, timed_out, unavailable)
 
 
 async def run_with_postgres(

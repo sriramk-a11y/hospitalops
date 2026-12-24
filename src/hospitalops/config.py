@@ -26,16 +26,19 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = None
     planner_model: str = "openai/gpt-oss-20b"
     writer_model: str = "openai/gpt-oss-120b"
+    # A different model family from the writer, so it is less likely to share its blind spots.
+    judge_model: str = "qwen/qwen3.8-27b"
     reasoning_effort: str = "low"
-    # Groq free plan limits for each model (checked 2026-12-23).
+    # Groq free plan limits for each model (checked 2026-12-24).
     requests_per_minute: int = 10
     tokens_per_minute: int = 8000
 
     # Budgets for one run.
     max_tool_calls_per_run: int = 25
-    max_tokens_per_run: int = 20000
-    max_model_calls_per_run: int = 6
-    max_run_seconds: float = 180
+    max_tokens_per_run: int = 30000
+    max_model_calls_per_run: int = 8
+    max_run_seconds: float = 300
+    max_revisions: int = 2  # fixes the Verifier may ask the writer for
 
     # Tracing. An empty endpoint turns tracing off.
     otel_exporter_otlp_endpoint: str = "http://localhost:4317"

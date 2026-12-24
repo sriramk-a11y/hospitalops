@@ -3,7 +3,7 @@
     make golden                       # all ten
     uv run python -m evals.golden G01 G04
 
-Each run costs Groq requests (about 2 to 3 a question), so this is run by hand, not in CI.
+Each run costs Groq requests (about 3 a question), so this is run by hand, not in CI.
 The full results go to evals/runs/ (not committed); a summary goes to
 evals/runs/golden-summary.md, which is committed.
 """
@@ -42,7 +42,7 @@ def failures(item: dict[str, Any], state: AnalysisState) -> list[str]:
         failed.append(
             f"{state.usage.model_calls} model calls, expected at most {item['max_model_calls']}"
         )
-    if item["status"] != "done":
+    if item["status"] != "awaiting_review":
         return failed
     calls = [{"tool": c.tool, **c.arguments} for c in state.calls]
     for wanted in item.get("calls", []):
@@ -102,6 +102,7 @@ def summary(rows: list[dict[str, Any]], started: str) -> str:
         "# Golden questions: latest run",
         "",
         f"Run {started}. Planner {settings.planner_model}, writer {settings.writer_model}, "
+        f"judge {settings.judge_model}, "
         f"reasoning effort {settings.reasoning_effort}, prompts {PROMPT_VERSION}.",
         "",
         f"**{passed} of {len(rows)} passed.** Tokens per question: total {sum(tokens):,}, "
