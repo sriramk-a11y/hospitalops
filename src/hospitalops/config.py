@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     app_database_url: str = "postgresql://rw_app:devpassword@localhost:5432/hospitalops"
     # The reporting server. This role reads approved reports and nothing else.
     reports_database_url: str = "postgresql://ro_reports:devpassword@localhost:5432/hospitalops"
+    # The compliance engine. This role can add policies, records and results, never change them.
+    compliance_database_url: str = (
+        "postgresql://rw_compliance:devpassword@localhost:5432/hospitalops"
+    )
     embed_model: str = "BAAI/bge-small-en-v1.5"
 
     # Models. The key comes from a Codespaces secret, never from a file in the repo.

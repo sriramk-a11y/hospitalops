@@ -1,0 +1,3782 @@
+{
+  "$schema": "./Hospital_OPD_Policy_Schema.json",
+  "synthetic_data_notice": "Synthetic demonstration data. Not an approved clinical or regulatory policy.",
+  "policy": {
+    "policy_id": "SOP/OPS/OPD/004",
+    "title": "Patient Waiting Time Management and Monitoring - Outpatient Department",
+    "version": "3.0",
+    "effective_date": "2026-04-01",
+    "review_date": "2027-03-31",
+    "hospital": "Nandivara Multispecialty Hospital, Bengaluru (fictional)",
+    "owner_department": "Hospital Operations and Quality Assurance",
+    "threshold_origin": "INTERNAL"
+  },
+  "source_document": {
+    "file": "Hospital_OPD_Waiting_Time_SOP.pdf",
+    "pages": 12,
+    "page_numbering": "Physical page number, starting at 1"
+  },
+  "evaluation_context": {
+    "period_months": [
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ],
+    "as_of_date": "2026-12-15",
+    "timezone": "Asia/Kolkata",
+    "week_start": "MONDAY"
+  },
+  "departments": [
+    {
+      "code": "ORTH",
+      "name": "Orthopaedics",
+      "aliases": [
+        "Orthopaedics",
+        "Orthopedics",
+        "ORTHO",
+        "Ortho OPD",
+        "Bone & Joint OPD"
+      ],
+      "targets": {
+        "scheduled_minutes": 30,
+        "walk_in_minutes": 60
+      },
+      "accountable_role": "Head of Department, Orthopaedics",
+      "source_refs": [
+        {
+          "section": "8",
+          "page": 6,
+          "table": "Table 1"
+        },
+        {
+          "section": "16",
+          "page": 11,
+          "table": "Appendix B"
+        }
+      ]
+    },
+    {
+      "code": "GENM",
+      "name": "General Medicine",
+      "aliases": [
+        "General Medicine",
+        "Gen Med",
+        "GEN MEDICINE",
+        "GM OPD"
+      ],
+      "targets": {
+        "scheduled_minutes": 30,
+        "walk_in_minutes": 45
+      },
+      "accountable_role": "Head of Department, General Medicine",
+      "source_refs": [
+        {
+          "section": "8",
+          "page": 6,
+          "table": "Table 1"
+        },
+        {
+          "section": "16",
+          "page": 11,
+          "table": "Appendix B"
+        }
+      ]
+    },
+    {
+      "code": "CARD",
+      "name": "Cardiology",
+      "aliases": [
+        "Cardiology",
+        "Cardio",
+        "CARDIOLOGY OPD"
+      ],
+      "targets": {
+        "scheduled_minutes": 30,
+        "walk_in_minutes": 45
+      },
+      "accountable_role": "Head of Department, Cardiology",
+      "source_refs": [
+        {
+          "section": "8",
+          "page": 6,
+          "table": "Table 1"
+        },
+        {
+          "section": "16",
+          "page": 11,
+          "table": "Appendix B"
+        }
+      ]
+    },
+    {
+      "code": "DERM",
+      "name": "Dermatology",
+      "aliases": [
+        "Dermatology",
+        "Derma",
+        "Skin OPD",
+        "DERMATOLOGY OPD"
+      ],
+      "targets": {
+        "scheduled_minutes": 30,
+        "walk_in_minutes": 60
+      },
+      "accountable_role": "Head of Department, Dermatology",
+      "source_refs": [
+        {
+          "section": "8",
+          "page": 6,
+          "table": "Table 1"
+        },
+        {
+          "section": "16",
+          "page": 11,
+          "table": "Appendix B"
+        }
+      ]
+    },
+    {
+      "code": "PAED",
+      "name": "Paediatrics",
+      "aliases": [
+        "Paediatrics",
+        "Pediatrics",
+        "Paeds",
+        "PAEDIATRIC OPD"
+      ],
+      "targets": {
+        "scheduled_minutes": 20,
+        "walk_in_minutes": 40
+      },
+      "accountable_role": "Head of Department, Paediatrics",
+      "source_refs": [
+        {
+          "section": "8",
+          "page": 6,
+          "table": "Table 1"
+        },
+        {
+          "section": "16",
+          "page": 11,
+          "table": "Appendix B"
+        }
+      ]
+    }
+  ],
+  "data_sources": [
+    {
+      "code": "HIS_CORE",
+      "timestamp_format": "YYYY-MM-DD HH:MM:SS",
+      "strptime": "%Y-%m-%d %H:%M:%S",
+      "description": "Hospital Information System, OPD module",
+      "source_ref": {
+        "section": "16",
+        "page": 11,
+        "table": "Appendix C"
+      }
+    },
+    {
+      "code": "KIOSK",
+      "timestamp_format": "DD/MM/YYYY HH:MM",
+      "strptime": "%d/%m/%Y %H:%M",
+      "description": "Self-registration kiosks, OPD ground floor",
+      "source_ref": {
+        "section": "16",
+        "page": 11,
+        "table": "Appendix C"
+      }
+    },
+    {
+      "code": "TELE_BOOKING",
+      "timestamp_format": "MM/DD/YYYY HH:MM AM/PM",
+      "strptime": "%m/%d/%Y %I:%M %p",
+      "description": "Outsourced call-centre booking extract (month first)",
+      "source_ref": {
+        "section": "16",
+        "page": 11,
+        "table": "Appendix C"
+      }
+    },
+    {
+      "code": "MANUAL_DOWNTIME_FORM",
+      "timestamp_format": "DD-Mon-YYYY HH:MM AM/PM",
+      "strptime": "%d-%b-%Y %I:%M %p",
+      "description": "Paper downtime register, keyed in after recovery",
+      "source_ref": {
+        "section": "16",
+        "page": 11,
+        "table": "Appendix C"
+      }
+    },
+    {
+      "code": "LEGACY_OPD",
+      "timestamp_format": "DD-MM-YYYY HH:MM",
+      "strptime": "%d-%m-%Y %H:%M",
+      "description": "Legacy OPD register, retired 31 July 2026",
+      "source_ref": {
+        "section": "16",
+        "page": 11,
+        "table": "Appendix C"
+      }
+    }
+  ],
+  "status_vocabulary": {
+    "COMPLETED": [
+      "Completed",
+      "Consulted"
+    ],
+    "CANCELLED": [
+      "Cancelled",
+      "Canceled"
+    ],
+    "NO_SHOW": [
+      "No Show",
+      "No-Show"
+    ],
+    "LWBS": [
+      "Left Without Being Seen",
+      "LWBS"
+    ],
+    "REGISTERED": [
+      "Registered"
+    ]
+  },
+  "delay_reason_placeholders": [
+    "NA",
+    "N/A",
+    "-",
+    "NIL",
+    "OTHERS",
+    "."
+  ],
+  "condition_language": {
+    "note": "A comparison with a null operand is false. all / any / not combine conditions. minutes_between and days_between return second minus first.",
+    "operators": [
+      "eq",
+      "ne",
+      "lt",
+      "le",
+      "gt",
+      "ge",
+      "in",
+      "matches",
+      "is_null",
+      "not_null"
+    ]
+  },
+  "derived_fields": {
+    "appt_ts": "appointment_timestamp parsed with the format of data_source",
+    "reg_ts": "registration_timestamp parsed",
+    "start_ts": "consultation_start_timestamp parsed",
+    "end_ts": "consultation_end_timestamp parsed",
+    "created_ts": "record_creation_timestamp parsed",
+    "dept_code": "NRM-01",
+    "patient_key": "NRM-02",
+    "appointment_key": "NRM-02",
+    "visit_norm": "NRM-03",
+    "service_month": "NRM-04",
+    "status_norm": "consultation_status mapped with status_vocabulary, ignoring case",
+    "delay_reason_norm": "delay_reason, null when blank or a placeholder",
+    "booking_class": "WTM-01, WTM-02, WTM-03, WTM-07",
+    "waiting_minutes": "WTM-01 to WTM-06",
+    "target_minutes": "department target for booking_class",
+    "within_target": "waiting_minutes <= target_minutes",
+    "outcome": "First matching RECORD_CLASSIFICATION rule by order; ELIGIBLE if none matches. De-duplication outcomes are applied first."
+  },
+  "processing_order": [
+    "Parse timestamps by data_source",
+    "NORMALISATION",
+    "DEDUPLICATION",
+    "WAIT_CALCULATION",
+    "RECORD_CLASSIFICATION",
+    "DATA_QUALITY_FLAG",
+    "KPI_THRESHOLD",
+    "RECONCILIATION",
+    "TREND",
+    "ESCALATION",
+    "CORRECTIVE_ACTION"
+  ],
+  "data_quality_requirements": {
+    "mandatory_fields": [
+      "patient_id",
+      "appointment_id",
+      "department",
+      "registration_timestamp",
+      "visit_type",
+      "consultation_status"
+    ],
+    "conditional_mandatory_fields": [
+      {
+        "field": "appointment_timestamp",
+        "when": "visit_type is not Walk-in"
+      },
+      {
+        "field": "consultation_start_timestamp",
+        "when": "consultation_status is Completed"
+      }
+    ],
+    "imputation_allowed": false,
+    "minimum_completeness_percent": 90.0,
+    "minimum_eligible_consultations": 30,
+    "source_clauses": [
+      "6.2.3",
+      "7.5.1",
+      "8.4",
+      "8.6"
+    ]
+  },
+  "severity_levels": [
+    "MINOR",
+    "MAJOR",
+    "CRITICAL"
+  ],
+  "lookup_tables": {
+    "action_target_days": {
+      "MINOR": 45,
+      "MAJOR": 30,
+      "CRITICAL": 21
+    },
+    "approval_authority": {
+      "MINOR": "Quality Manager",
+      "MAJOR": "Medical Superintendent",
+      "CRITICAL": "Chief Operating Officer"
+    }
+  },
+  "violation_id_format": "V-YYYYMM-DEPT-KPInn",
+  "rules": [
+    {
+      "rule_id": "NRM-01",
+      "name": "Resolve department name to a department code",
+      "rule_type": "NORMALISATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "field": "department",
+        "output": "dept_code",
+        "method": "ALIAS_LOOKUP",
+        "table": "departments[].aliases",
+        "match": "trim, collapse spaces, ignore case",
+        "on_no_match": null
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "3.1",
+          "section": "3",
+          "page": 1,
+          "source_text": "This SOP applies to outpatient consultations in five departments: Orthopaedics, General Medicine, Cardiology, Dermatology and Paediatrics. A record whose department cannot be resolved to one of these using Appendix B shall not be counted towards any department and shall be reported as unassigned."
+        }
+      ]
+    },
+    {
+      "rule_id": "NRM-02",
+      "name": "Normalise identifiers",
+      "rule_type": "NORMALISATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "outputs": {
+          "patient_key": {
+            "field": "patient_id",
+            "method": "SIX_DIGIT_NUMBER"
+          },
+          "appointment_key": {
+            "field": "appointment_id",
+            "method": "ALPHANUMERIC_UPPER"
+          }
+        }
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.4.1",
+          "section": "7",
+          "page": 5,
+          "source_text": "Identifiers are compared after removing spaces and punctuation and ignoring letter case. Patient identifiers are compared on their six-digit number."
+        }
+      ]
+    },
+    {
+      "rule_id": "NRM-03",
+      "name": "Visit types in scope",
+      "rule_type": "NORMALISATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "field": "visit_type",
+        "output": "visit_norm",
+        "method": "CASE_INSENSITIVE",
+        "allowed": [
+          "New Appointment",
+          "Follow-up Appointment",
+          "Walk-in",
+          "Emergency"
+        ],
+        "on_no_match": null
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "3.2",
+          "section": "3",
+          "page": 1,
+          "source_text": "This SOP covers new appointments, follow-up appointments and walk-in patients."
+        }
+      ]
+    },
+    {
+      "rule_id": "NRM-04",
+      "name": "Attribute record to a calendar month",
+      "rule_type": "NORMALISATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "output": "service_month",
+        "method": "FIRST_NON_NULL_MONTH",
+        "fields": [
+          "appt_ts",
+          "start_ts",
+          "reg_ts",
+          "created_ts"
+        ]
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.6.2",
+          "section": "7",
+          "page": 5,
+          "source_text": "A record belongs to the calendar month of its appointment time; if there is none, of its consultation start; if there is none, of its registration; and if there is none, of its record creation."
+        }
+      ]
+    },
+    {
+      "rule_id": "NRM-05",
+      "name": "Compare before rounding",
+      "rule_type": "NORMALISATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "method": "ROUND_FOR_REPORTING_ONLY",
+        "decimals": 1,
+        "mode": "HALF_UP"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.6.3",
+          "section": "7",
+          "page": 5,
+          "source_text": "Results are compared with thresholds before rounding. Reported figures are rounded to one decimal place."
+        }
+      ]
+    },
+    {
+      "rule_id": "DED-01",
+      "name": "Same appointment and same patient",
+      "rule_type": "DEDUPLICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "step": 1,
+        "group_by": [
+          "appointment_key"
+        ],
+        "requires": "all patient_key values non-null and equal",
+        "outcome": "DUPLICATE_SET"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.4.2",
+          "section": "7",
+          "page": 5,
+          "source_text": "Records with the same appointment identifier and the same patient identifier are duplicates."
+        }
+      ]
+    },
+    {
+      "rule_id": "DED-02",
+      "name": "Same patient, department and day within 60 minutes",
+      "rule_type": "DEDUPLICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "step": 2,
+        "group_by": [
+          "patient_key",
+          "dept_code",
+          "date(reg_ts)"
+        ],
+        "max_gap_minutes": 60,
+        "gap_basis": "from the first registration in the set",
+        "ignore_status": [
+          "CANCELLED",
+          "NO_SHOW"
+        ],
+        "ignore_visit_types": [
+          "Emergency"
+        ],
+        "requires_non_null": [
+          "patient_key",
+          "dept_code",
+          "reg_ts"
+        ],
+        "outcome": "DUPLICATE_SET"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.4.3",
+          "section": "7",
+          "page": 5,
+          "source_text": "Records for the same patient, in the same department, on the same day, whose registrations are 60 minutes apart or less are duplicate registrations even if the appointment identifiers differ. Cancelled, no-show and emergency records are not considered in this test."
+        }
+      ]
+    },
+    {
+      "rule_id": "DED-03",
+      "name": "Which record is retained",
+      "rule_type": "DEDUPLICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "step": 3,
+        "retain_order": [
+          "most non-null of reg_ts, start_ts, end_ts",
+          "earliest created_ts",
+          "lowest record_id"
+        ],
+        "others_outcome": "DUPLICATE"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.4.4",
+          "section": "7",
+          "page": 5,
+          "source_text": "One record is retained from each duplicate set: first, the record with the most of the three timestamps (registration, consultation start, consultation end); then the earliest record creation; then the lowest record number. The others are removed before calculation and counted as duplicates."
+        }
+      ]
+    },
+    {
+      "rule_id": "DED-04",
+      "name": "Conflicting consultation times in a duplicate set",
+      "rule_type": "DEDUPLICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "step": 4,
+        "max_start_difference_minutes": 5,
+        "retained_outcome": "INV_CONFLICTING_DUPLICATE"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.4.5",
+          "section": "7",
+          "page": 5,
+          "source_text": "If two or more records in a duplicate set show consultation start times more than 5 minutes apart, the true time cannot be established. The retained record is invalid."
+        }
+      ]
+    },
+    {
+      "rule_id": "DED-05",
+      "name": "Appointment identifier shared by different patients",
+      "rule_type": "DEDUPLICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "step": 1,
+        "group_by": [
+          "appointment_key"
+        ],
+        "applies_when": "patient_key values differ or any is null",
+        "outcome": "INV_ID_CONFLICT"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.4.6",
+          "section": "7",
+          "page": 5,
+          "source_text": "If the same appointment identifier appears against different patients, or a patient identifier is missing in the set, the records are not merged and all of them are invalid."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-01",
+      "name": "Department cannot be resolved",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 1,
+        "when": {
+          "op": "is_null",
+          "left": {
+            "field": "dept_code"
+          }
+        },
+        "outcome": "INV_DEPARTMENT",
+        "outcome_group": "INVALID",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "3.1",
+          "section": "3",
+          "page": 1,
+          "source_text": "This SOP applies to outpatient consultations in five departments: Orthopaedics, General Medicine, Cardiology, Dermatology and Paediatrics. A record whose department cannot be resolved to one of these using Appendix B shall not be counted towards any department and shall be reported as unassigned."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-02",
+      "name": "Status blank or unrecognised",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 2,
+        "when": {
+          "op": "is_null",
+          "left": {
+            "field": "status_norm"
+          }
+        },
+        "outcome": "INV_STATUS_MISSING",
+        "outcome_group": "INVALID",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.3.4",
+          "section": "7",
+          "page": 4,
+          "source_text": "A record with a blank or unrecognised status is invalid. It shall not be assumed to be a cancellation."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-12",
+      "name": "Excluded status but consultation start present",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 3,
+        "when": {
+          "all": [
+            {
+              "op": "in",
+              "left": {
+                "field": "status_norm"
+              },
+              "right": {
+                "value": [
+                  "CANCELLED",
+                  "NO_SHOW",
+                  "LWBS"
+                ]
+              }
+            },
+            {
+              "op": "not_null",
+              "left": {
+                "field": "start_ts"
+              }
+            }
+          ]
+        },
+        "outcome": "INV_STATUS_CONFLICT",
+        "outcome_group": "INVALID",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.3.3",
+          "section": "7",
+          "page": 4,
+          "source_text": "A record marked Cancelled, No Show or Left Without Being Seen that also carries a consultation start timestamp is contradictory and is invalid."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-03",
+      "name": "Cancelled or no-show",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "EXCEPTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 4,
+        "when": {
+          "op": "in",
+          "left": {
+            "field": "status_norm"
+          },
+          "right": {
+            "value": [
+              "CANCELLED",
+              "NO_SHOW"
+            ]
+          }
+        },
+        "outcome": "EXC_CANCELLED_NOSHOW",
+        "outcome_group": "EXCLUDED",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.3.1",
+          "section": "7",
+          "page": 4,
+          "source_text": "Cancelled appointments and no-shows are excluded from the compliance calculation, provided there is no consultation start timestamp."
+        },
+        {
+          "clause": "10.1",
+          "section": "10",
+          "page": 7,
+          "source_text": "The only exclusions from the compliance calculation are those in clauses 7.2.2, 7.3.1 and 7.3.2, and records of a declared disruption under clause 10.2."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-04",
+      "name": "Emergency visit",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "EXCEPTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 5,
+        "when": {
+          "op": "eq",
+          "left": {
+            "field": "visit_norm"
+          },
+          "right": {
+            "value": "Emergency"
+          }
+        },
+        "outcome": "EXC_EMERGENCY",
+        "outcome_group": "EXCLUDED",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.2.2",
+          "section": "7",
+          "page": 4,
+          "source_text": "A visit coded with visit type Emergency is excluded from waiting-time compliance and counted separately. Only the coded visit type counts. A free-text remark that a patient was shifted to the Emergency Department does not exclude the record; it shall be flagged for review."
+        },
+        {
+          "clause": "10.1",
+          "section": "10",
+          "page": 7,
+          "source_text": "The only exclusions from the compliance calculation are those in clauses 7.2.2, 7.3.1 and 7.3.2, and records of a declared disruption under clause 10.2."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-05",
+      "name": "Left without being seen",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "EXCEPTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 6,
+        "when": {
+          "op": "in",
+          "left": {
+            "field": "status_norm"
+          },
+          "right": {
+            "value": [
+              "LWBS"
+            ]
+          }
+        },
+        "outcome": "EXC_LWBS",
+        "outcome_group": "EXCLUDED",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.3.2",
+          "section": "7",
+          "page": 4,
+          "source_text": "A patient who registers and leaves before being seen is recorded as Left Without Being Seen (LWBS). The visit is excluded from the compliance calculation and counted in KPI-03, so that patients who give up waiting remain visible."
+        },
+        {
+          "clause": "10.1",
+          "section": "10",
+          "page": 7,
+          "source_text": "The only exclusions from the compliance calculation are those in clauses 7.2.2, 7.3.1 and 7.3.2, and records of a declared disruption under clause 10.2."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-06",
+      "name": "Mandatory field missing",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 7,
+        "when": {
+          "any": [
+            {
+              "op": "is_null",
+              "left": {
+                "field": "patient_key"
+              }
+            },
+            {
+              "op": "is_null",
+              "left": {
+                "field": "appointment_key"
+              }
+            },
+            {
+              "op": "is_null",
+              "left": {
+                "field": "visit_norm"
+              }
+            }
+          ]
+        },
+        "outcome": "INV_METADATA",
+        "outcome_group": "INVALID",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.2.3",
+          "section": "6",
+          "page": 3,
+          "source_text": "The mandatory fields for every visit are patient identifier, appointment identifier, department, registration timestamp, visit type and consultation status, plus the appointment time for scheduled patients."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-07",
+      "name": "Outcome of visit unknown",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 8,
+        "when": {
+          "op": "in",
+          "left": {
+            "field": "status_norm"
+          },
+          "right": {
+            "value": [
+              "REGISTERED"
+            ]
+          }
+        },
+        "outcome": "INV_OUTCOME_UNKNOWN",
+        "outcome_group": "INVALID",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.6.1",
+          "section": "6",
+          "page": 4,
+          "source_text": "The OPD floor coordinator shall reconcile the visit register before close of the OPD and give every visit a final status: Completed, Cancelled, No Show or Left Without Being Seen. A visit still shown as Registered after the day of visit has an unknown outcome."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-08",
+      "name": "Registration timestamp missing",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 9,
+        "when": {
+          "op": "is_null",
+          "left": {
+            "field": "reg_ts"
+          }
+        },
+        "outcome": "INV_MISSING_REGISTRATION",
+        "outcome_group": "INVALID",
+        "missing_timestamp": true
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.2.1",
+          "section": "6",
+          "page": 3,
+          "source_text": "The registration timestamp is the time at which registration is completed at the counter or kiosk and the visit is opened in the OPD visit register. It shall be system-generated except when the downtime form is used."
+        },
+        {
+          "clause": "6.2.3",
+          "section": "6",
+          "page": 3,
+          "source_text": "The mandatory fields for every visit are patient identifier, appointment identifier, department, registration timestamp, visit type and consultation status, plus the appointment time for scheduled patients."
+        },
+        {
+          "clause": "7.5.1",
+          "section": "7",
+          "page": 5,
+          "source_text": "A record with a missing registration timestamp, a missing consultation start timestamp for a completed visit, or a missing appointment time for a scheduled patient is invalid. Missing times shall not be estimated or filled in."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-09",
+      "name": "Consultation start missing",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 10,
+        "when": {
+          "op": "is_null",
+          "left": {
+            "field": "start_ts"
+          }
+        },
+        "outcome": "INV_MISSING_START",
+        "outcome_group": "INVALID",
+        "missing_timestamp": true
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.4.1",
+          "section": "6",
+          "page": 3,
+          "source_text": "The consultant shall select “Start Consultation” in the HIS when the patient enters the room and the assessment begins. Vitals recording, nursing assessment and assessment by a junior doctor or resident do not start the consultation."
+        },
+        {
+          "clause": "7.5.1",
+          "section": "7",
+          "page": 5,
+          "source_text": "A record with a missing registration timestamp, a missing consultation start timestamp for a completed visit, or a missing appointment time for a scheduled patient is invalid. Missing times shall not be estimated or filled in."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-10",
+      "name": "Appointment time missing for scheduled patient",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 11,
+        "when": {
+          "all": [
+            {
+              "op": "is_null",
+              "left": {
+                "field": "appt_ts"
+              }
+            },
+            {
+              "op": "ne",
+              "left": {
+                "field": "visit_norm"
+              },
+              "right": {
+                "value": "Walk-in"
+              }
+            }
+          ]
+        },
+        "outcome": "INV_MISSING_APPOINTMENT",
+        "outcome_group": "INVALID",
+        "missing_timestamp": true
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.1.1",
+          "section": "6",
+          "page": 3,
+          "source_text": "The call centre and the OPD front office shall record a specific appointment time for every scheduled patient. Block bookings such as “morning session” are not permitted."
+        },
+        {
+          "clause": "6.2.3",
+          "section": "6",
+          "page": 3,
+          "source_text": "The mandatory fields for every visit are patient identifier, appointment identifier, department, registration timestamp, visit type and consultation status, plus the appointment time for scheduled patients."
+        },
+        {
+          "clause": "7.5.1",
+          "section": "7",
+          "page": 5,
+          "source_text": "A record with a missing registration timestamp, a missing consultation start timestamp for a completed visit, or a missing appointment time for a scheduled patient is invalid. Missing times shall not be estimated or filled in."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-11",
+      "name": "Registration and consultation dates or order inconsistent",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 12,
+        "when": {
+          "any": [
+            {
+              "op": "ne",
+              "left": {
+                "date_of": "reg_ts"
+              },
+              "right": {
+                "date_of": "start_ts"
+              }
+            },
+            {
+              "op": "lt",
+              "left": {
+                "field": "start_ts"
+              },
+              "right": {
+                "field": "reg_ts"
+              }
+            }
+          ]
+        },
+        "outcome": "INV_SEQUENCE",
+        "outcome_group": "INVALID",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.5.2",
+          "section": "7",
+          "page": 5,
+          "source_text": "A record is invalid if registration and consultation start fall on different dates, if consultation start is earlier than registration, or if consultation end is earlier than consultation start."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-13",
+      "name": "Consultation end before start",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 13,
+        "when": {
+          "op": "lt",
+          "left": {
+            "field": "end_ts"
+          },
+          "right": {
+            "field": "start_ts"
+          }
+        },
+        "outcome": "INV_END_BEFORE_START",
+        "outcome_group": "INVALID",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.5.2",
+          "section": "7",
+          "page": 5,
+          "source_text": "A record is invalid if registration and consultation start fall on different dates, if consultation start is earlier than registration, or if consultation end is earlier than consultation start."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-14",
+      "name": "Retrospective entry after 24 hours",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 14,
+        "when": {
+          "op": "gt",
+          "left": {
+            "minutes_between": [
+              "start_ts",
+              "created_ts"
+            ]
+          },
+          "right": {
+            "value": 1440
+          }
+        },
+        "outcome": "INV_RETROSPECTIVE",
+        "outcome_group": "INVALID",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.6.2",
+          "section": "6",
+          "page": 4,
+          "source_text": "When the HIS is unavailable, the paper downtime form shall be used and keyed in within 24 hours of the consultation start."
+        },
+        {
+          "clause": "7.5.3",
+          "section": "7",
+          "page": 5,
+          "source_text": "A record created more than 24 hours after the consultation start is a retrospective entry and is invalid for compliance, whatever its source."
+        }
+      ]
+    },
+    {
+      "rule_id": "CLS-15",
+      "name": "Implausible waiting time",
+      "rule_type": "RECORD_CLASSIFICATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_condition",
+        "order": 15,
+        "when": {
+          "op": "gt",
+          "left": {
+            "field": "waiting_minutes"
+          },
+          "right": {
+            "value": 300
+          }
+        },
+        "outcome": "INV_IMPLAUSIBLE_WAIT",
+        "outcome_group": "INVALID",
+        "missing_timestamp": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.5.4",
+          "section": "7",
+          "page": 5,
+          "source_text": "A calculated waiting time above 300 minutes is implausible for an outpatient clinic and is invalid until it has been checked."
+        }
+      ]
+    },
+    {
+      "rule_id": "WTM-01",
+      "name": "Start of waiting: scheduled",
+      "rule_type": "WAIT_CALCULATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "booking_class": "SCHEDULED",
+        "wait_start": {
+          "max": [
+            "appt_ts",
+            "reg_ts"
+          ]
+        },
+        "target": "scheduled_minutes"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.1.1",
+          "section": "7",
+          "page": 4,
+          "source_text": "For a scheduled patient, waiting time starts at the appointment time or the registration timestamp, whichever is later."
+        }
+      ]
+    },
+    {
+      "rule_id": "WTM-02",
+      "name": "Start of waiting: walk-in",
+      "rule_type": "WAIT_CALCULATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "booking_class": "WALK_IN",
+        "wait_start": {
+          "field": "reg_ts"
+        },
+        "target": "walk_in_minutes"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.1.2",
+          "section": "7",
+          "page": 4,
+          "source_text": "For a walk-in patient, waiting time starts at the registration timestamp."
+        }
+      ]
+    },
+    {
+      "rule_id": "WTM-03",
+      "name": "Late arrival",
+      "rule_type": "WAIT_CALCULATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "booking_class": "LATE_ARRIVAL",
+        "when": {
+          "all": [
+            {
+              "op": "not_null",
+              "left": {
+                "field": "appt_ts"
+              }
+            },
+            {
+              "op": "gt",
+              "left": {
+                "minutes_between": [
+                  "appt_ts",
+                  "reg_ts"
+                ]
+              },
+              "right": {
+                "value": 30
+              }
+            }
+          ]
+        },
+        "wait_start": {
+          "field": "reg_ts"
+        },
+        "target": "walk_in_minutes"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.1.3",
+          "section": "7",
+          "page": 4,
+          "source_text": "A scheduled patient who completes registration more than 30 minutes after the appointment time is a late arrival. Waiting time starts at the registration timestamp and the walk-in target of the department applies."
+        }
+      ]
+    },
+    {
+      "rule_id": "WTM-04",
+      "name": "End of waiting",
+      "rule_type": "WAIT_CALCULATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "wait_end": {
+          "field": "start_ts"
+        }
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.1.4",
+          "section": "7",
+          "page": 4,
+          "source_text": "Waiting time ends at the consultation start timestamp for all patients."
+        }
+      ]
+    },
+    {
+      "rule_id": "WTM-05",
+      "name": "Seen before appointment time",
+      "rule_type": "WAIT_CALCULATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "floor_minutes": 0
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.1.5",
+          "section": "7",
+          "page": 4,
+          "source_text": "If a scheduled patient is seen after registration but before the appointment time, waiting time is recorded as zero minutes. It is not negative and it is not an error."
+        }
+      ]
+    },
+    {
+      "rule_id": "WTM-06",
+      "name": "Whole minutes; within target is inclusive",
+      "rule_type": "WAIT_CALCULATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "truncate_to": "minute",
+        "within_target_operator": "le"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.1.6",
+          "section": "7",
+          "page": 4,
+          "source_text": "All timestamps are truncated to the whole minute before calculation. A consultation is within target when waiting time is less than or equal to the applicable target."
+        }
+      ]
+    },
+    {
+      "rule_id": "WTM-07",
+      "name": "Appointment time overrides Walk-in visit type",
+      "rule_type": "WAIT_CALCULATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "definition": {
+        "when": {
+          "op": "not_null",
+          "left": {
+            "field": "appt_ts"
+          }
+        },
+        "treat_as": "SCHEDULED"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "7.2.1",
+          "section": "7",
+          "page": 4,
+          "source_text": "A record that carries an appointment time is treated as scheduled even if the visit type is entered as Walk-in. The mismatch shall be flagged as a data-quality defect."
+        }
+      ]
+    },
+    {
+      "rule_id": "DQF-01",
+      "name": "Consultation end time missing",
+      "rule_type": "DATA_QUALITY_FLAG",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_flag",
+        "applies_to": "RETAINED_RECORDS",
+        "when": {
+          "all": [
+            {
+              "op": "eq",
+              "left": {
+                "field": "status_norm"
+              },
+              "right": {
+                "value": "COMPLETED"
+              }
+            },
+            {
+              "op": "not_null",
+              "left": {
+                "field": "start_ts"
+              }
+            },
+            {
+              "op": "is_null",
+              "left": {
+                "field": "end_ts"
+              }
+            }
+          ]
+        },
+        "flag": "END_TIME_MISSING",
+        "affects_compliance": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.4.2",
+          "section": "6",
+          "page": 3,
+          "source_text": "The consultant shall select “End Consultation” when the patient leaves the room. A missing end time is a documentation defect. It does not affect the waiting-time calculation."
+        }
+      ]
+    },
+    {
+      "rule_id": "DQF-02",
+      "name": "Delay reason missing for consultation above target",
+      "rule_type": "DATA_QUALITY_FLAG",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_flag",
+        "applies_to": "RETAINED_RECORDS",
+        "when": {
+          "all": [
+            {
+              "op": "eq",
+              "left": {
+                "field": "outcome"
+              },
+              "right": {
+                "value": "ELIGIBLE"
+              }
+            },
+            {
+              "op": "eq",
+              "left": {
+                "field": "within_target"
+              },
+              "right": {
+                "value": false
+              }
+            },
+            {
+              "op": "is_null",
+              "left": {
+                "field": "delay_reason_norm"
+              }
+            }
+          ]
+        },
+        "flag": "DELAY_REASON_MISSING",
+        "affects_compliance": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.5.3",
+          "section": "6",
+          "page": 3,
+          "source_text": "A delay reason shall be recorded for every consultation that starts later than the applicable target. Blank entries and the placeholder entries NA, N/A, -, NIL, OTHERS and “.” do not count as a recorded reason."
+        }
+      ]
+    },
+    {
+      "rule_id": "DQF-03",
+      "name": "Walk-in visit type with an appointment time",
+      "rule_type": "DATA_QUALITY_FLAG",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_flag",
+        "applies_to": "RETAINED_RECORDS",
+        "when": {
+          "all": [
+            {
+              "op": "eq",
+              "left": {
+                "field": "visit_norm"
+              },
+              "right": {
+                "value": "Walk-in"
+              }
+            },
+            {
+              "op": "not_null",
+              "left": {
+                "field": "appt_ts"
+              }
+            }
+          ]
+        },
+        "flag": "WALKIN_MISCLASSIFIED",
+        "affects_compliance": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.2.1",
+          "section": "7",
+          "page": 4,
+          "source_text": "A record that carries an appointment time is treated as scheduled even if the visit type is entered as Walk-in. The mismatch shall be flagged as a data-quality defect."
+        }
+      ]
+    },
+    {
+      "rule_id": "DQF-04",
+      "name": "Free text suggests emergency but visit is not coded Emergency",
+      "rule_type": "DATA_QUALITY_FLAG",
+      "obligation_class": "EXCEPTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "record_flag",
+        "applies_to": "RETAINED_RECORDS",
+        "when": {
+          "all": [
+            {
+              "op": "ne",
+              "left": {
+                "field": "visit_norm"
+              },
+              "right": {
+                "value": "Emergency"
+              }
+            },
+            {
+              "op": "matches",
+              "left": {
+                "field": "delay_reason"
+              },
+              "right": {
+                "value": "(?i)shifted to (er|emergency)"
+              }
+            }
+          ]
+        },
+        "flag": "POSSIBLE_EMERGENCY_REVIEW",
+        "affects_compliance": false
+      },
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "7.2.2",
+          "section": "7",
+          "page": 4,
+          "source_text": "A visit coded with visit type Emergency is excluded from waiting-time compliance and counted separately. Only the coded visit type counts. A free-text remark that a patient was shifted to the Emergency Department does not exclude the record; it shall be flagged for review."
+        }
+      ]
+    },
+    {
+      "rule_id": "KPI-01",
+      "name": "Waiting-time compliance",
+      "rule_type": "KPI_THRESHOLD",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "threshold",
+        "metric_id": "KPI-01",
+        "numerator": [
+          "eligible_within_target"
+        ],
+        "denominator": [
+          "eligible"
+        ],
+        "operator": "ge",
+        "threshold": 85.0,
+        "unit": "percent",
+        "frequency": "MONTHLY",
+        "group_by": [
+          "dept_code",
+          "service_month"
+        ],
+        "minimum_denominator": 30,
+        "completeness_gate": {
+          "metric_id": "KPI-04",
+          "minimum": 90.0,
+          "best_case_formula": "(eligible_within_target + invalid) / (eligible + invalid) * 100",
+          "if_best_case_below_threshold": "VIOLATION",
+          "otherwise": "INDETERMINATE"
+        },
+        "insufficient_data_result": "INSUFFICIENT_DATA"
+      },
+      "violation_class": "PERFORMANCE",
+      "severity_bands": [
+        {
+          "severity": "MINOR",
+          "min_inclusive": 75.0,
+          "max_exclusive": 85.0
+        },
+        {
+          "severity": "MAJOR",
+          "min_inclusive": 60.0,
+          "max_exclusive": 75.0
+        },
+        {
+          "severity": "CRITICAL",
+          "min_inclusive": 0.0,
+          "max_exclusive": 60.0
+        }
+      ],
+      "required_action": "Raise a corrective action by the 10th of the following month (clause 12.1.1).",
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "7.6.1",
+          "section": "7",
+          "page": 5,
+          "source_text": "Compliance (%) = eligible consultations within target ÷ eligible consultations × 100, for each department and calendar month. An eligible consultation is a record that is not a duplicate, not excluded and not invalid."
+        },
+        {
+          "clause": "8.1",
+          "section": "8",
+          "page": 6,
+          "source_text": "A department is within policy for the month when compliance is 85.0% or above. Compliance below 85.0% is a deviation: Minor from 75.0% to below 85.0%, Major from 60.0% to below 75.0%, and Critical below 60.0%."
+        },
+        {
+          "clause": "8.5",
+          "section": "8",
+          "page": 6,
+          "source_text": "A department whose data completeness is below 90.0% shall not be reported as compliant. The result is Indeterminate, unless compliance would remain below 85.0% even if every invalid record had been within target, in which case the deviation is confirmed."
+        },
+        {
+          "clause": "8.6",
+          "section": "8",
+          "page": 6,
+          "source_text": "Compliance is not evaluated for a department with fewer than 30 eligible consultations in the month. The result is Insufficient Data."
+        }
+      ]
+    },
+    {
+      "rule_id": "KPI-02",
+      "name": "Prolonged waits above 90 minutes",
+      "rule_type": "KPI_THRESHOLD",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "threshold",
+        "metric_id": "KPI-02",
+        "numerator": [
+          "eligible_wait_over_90"
+        ],
+        "denominator": [
+          "eligible"
+        ],
+        "operator": "le",
+        "threshold": 5.0,
+        "unit": "percent",
+        "frequency": "MONTHLY",
+        "group_by": [
+          "dept_code",
+          "service_month"
+        ],
+        "minimum_denominator": 30
+      },
+      "violation_class": "PERFORMANCE",
+      "severity_bands": [
+        {
+          "severity": "MINOR",
+          "min_exclusive": 5.0,
+          "max_inclusive": 10.0
+        },
+        {
+          "severity": "MAJOR",
+          "min_exclusive": 10.0,
+          "max_inclusive": 100.0
+        }
+      ],
+      "required_action": "Raise a corrective action by the 10th of the following month (clause 12.1.1).",
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "8.2",
+          "section": "8",
+          "page": 6,
+          "source_text": "Prolonged waits, meaning a waiting time above 90 minutes, shall not exceed 5.0% of eligible consultations. Above 5.0% is a Minor deviation and above 10.0% is a Major deviation."
+        }
+      ]
+    },
+    {
+      "rule_id": "KPI-03",
+      "name": "Left without being seen",
+      "rule_type": "KPI_THRESHOLD",
+      "obligation_class": "EXCEPTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "threshold",
+        "metric_id": "KPI-03",
+        "numerator": [
+          "lwbs"
+        ],
+        "denominator": [
+          "lwbs",
+          "eligible"
+        ],
+        "operator": "le",
+        "threshold": 5.0,
+        "unit": "percent",
+        "frequency": "MONTHLY",
+        "group_by": [
+          "dept_code",
+          "service_month"
+        ],
+        "minimum_denominator": 30
+      },
+      "violation_class": "PERFORMANCE",
+      "severity_bands": [
+        {
+          "severity": "MINOR",
+          "min_exclusive": 5.0,
+          "max_inclusive": 8.0
+        },
+        {
+          "severity": "MAJOR",
+          "min_exclusive": 8.0,
+          "max_inclusive": 100.0
+        }
+      ],
+      "required_action": "Raise a corrective action by the 10th of the following month (clause 12.1.1).",
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "7.3.2",
+          "section": "7",
+          "page": 4,
+          "source_text": "A patient who registers and leaves before being seen is recorded as Left Without Being Seen (LWBS). The visit is excluded from the compliance calculation and counted in KPI-03, so that patients who give up waiting remain visible."
+        },
+        {
+          "clause": "8.3",
+          "section": "8",
+          "page": 6,
+          "source_text": "The LWBS rate, meaning LWBS visits ÷ (LWBS visits + eligible consultations), shall not exceed 5.0%. Above 5.0% is a Minor deviation and above 8.0% is a Major deviation."
+        }
+      ]
+    },
+    {
+      "rule_id": "KPI-04",
+      "name": "Data completeness",
+      "rule_type": "KPI_THRESHOLD",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "threshold",
+        "metric_id": "KPI-04",
+        "numerator": [
+          "eligible"
+        ],
+        "denominator": [
+          "eligible",
+          "invalid"
+        ],
+        "operator": "ge",
+        "threshold": 90.0,
+        "unit": "percent",
+        "frequency": "MONTHLY",
+        "group_by": [
+          "dept_code",
+          "service_month"
+        ],
+        "minimum_denominator": 1
+      },
+      "violation_class": "DATA_QUALITY",
+      "severity_bands": [
+        {
+          "severity": "MINOR",
+          "min_inclusive": 80.0,
+          "max_exclusive": 90.0
+        },
+        {
+          "severity": "MAJOR",
+          "min_inclusive": 0.0,
+          "max_exclusive": 80.0
+        }
+      ],
+      "required_action": "Raise a data-rectification action by the 10th of the following month (clause 12.1.2).",
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "7.5.5",
+          "section": "7",
+          "page": 5,
+          "source_text": "Invalid records never enter the compliance numerator or denominator. They are counted in the data-completeness indicator (KPI-04) and reported by reason."
+        },
+        {
+          "clause": "8.4",
+          "section": "8",
+          "page": 6,
+          "source_text": "Data completeness, meaning eligible consultations ÷ (eligible consultations + invalid records), shall be 90.0% or above. From 80.0% to below 90.0% is a Minor data-quality breach and below 80.0% is a Major data-quality breach."
+        }
+      ]
+    },
+    {
+      "rule_id": "KPI-05",
+      "name": "Delay reasons recorded",
+      "rule_type": "KPI_THRESHOLD",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "threshold",
+        "metric_id": "KPI-05",
+        "numerator": [
+          "over_target_with_reason"
+        ],
+        "denominator": [
+          "eligible_over_target"
+        ],
+        "operator": "ge",
+        "threshold": 80.0,
+        "unit": "percent",
+        "frequency": "MONTHLY",
+        "group_by": [
+          "dept_code",
+          "service_month"
+        ],
+        "minimum_denominator": 10,
+        "limitation": "A recorded reason is a staff entry and does not establish cause (clause 6.5.4)."
+      },
+      "violation_class": "DOCUMENTATION",
+      "severity_bands": [
+        {
+          "severity": "MINOR",
+          "min_inclusive": 0.0,
+          "max_exclusive": 80.0
+        }
+      ],
+      "required_action": "Report in the monthly report; no CAPA is mandated.",
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "6.5.3",
+          "section": "6",
+          "page": 3,
+          "source_text": "A delay reason shall be recorded for every consultation that starts later than the applicable target. Blank entries and the placeholder entries NA, N/A, -, NIL, OTHERS and “.” do not count as a recorded reason."
+        },
+        {
+          "clause": "8.7",
+          "section": "8",
+          "page": 6,
+          "source_text": "Delay reasons shall be recorded for at least 80.0% of eligible consultations that exceed the target. The indicator is not evaluated where fewer than 10 consultations exceed the target."
+        }
+      ]
+    },
+    {
+      "rule_id": "KPI-06",
+      "name": "Duplicate records",
+      "rule_type": "KPI_THRESHOLD",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "threshold",
+        "metric_id": "KPI-06",
+        "numerator": [
+          "duplicates"
+        ],
+        "denominator": [
+          "total_records"
+        ],
+        "operator": "le",
+        "threshold": 2.0,
+        "unit": "percent",
+        "frequency": "MONTHLY",
+        "group_by": [
+          "dept_code",
+          "service_month"
+        ],
+        "minimum_denominator": 1
+      },
+      "violation_class": "DATA_QUALITY",
+      "severity_bands": [
+        {
+          "severity": "MINOR",
+          "min_exclusive": 2.0,
+          "max_inclusive": 100.0
+        }
+      ],
+      "required_action": "Report in the monthly report; no CAPA is mandated.",
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "8.8",
+          "section": "8",
+          "page": 6,
+          "source_text": "Duplicate records shall not exceed 2.0% of all records received for the department in the month."
+        }
+      ]
+    },
+    {
+      "rule_id": "KPI-07",
+      "name": "Registration turnaround within 10 minutes",
+      "rule_type": "KPI_THRESHOLD",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "DATA_NOT_AVAILABLE",
+      "missing_data": "Token issue timestamp from the queue management system",
+      "on_evaluation_request": "RETURN_NOT_EVALUABLE",
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.2.2",
+          "section": "6",
+          "page": 3,
+          "source_text": "The time from token issue to completed registration shall not exceed 10 minutes. This is a separate indicator (KPI-07). Time spent in the registration queue is not added to waiting time and shall not be used to explain or adjust it."
+        }
+      ]
+    },
+    {
+      "rule_id": "REC-01",
+      "name": "Monthly counts reconcile",
+      "rule_type": "RECONCILIATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "identity",
+        "left": [
+          "total_records"
+        ],
+        "right": [
+          "duplicates",
+          "excluded",
+          "invalid",
+          "eligible"
+        ]
+      },
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "9.2",
+          "section": "9",
+          "page": 7,
+          "source_text": "The report shall show, for each department, total records, duplicates, exclusions, invalid records, eligible consultations, consultations within and above target, compliance and result. The counts shall reconcile to the total."
+        }
+      ]
+    },
+    {
+      "rule_id": "TRN-01",
+      "name": "Early warning of falling compliance",
+      "rule_type": "TREND",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "trend",
+        "metric_id": "KPI-01",
+        "direction": "FALL",
+        "successive_comparisons": 2,
+        "cumulative_points": 4.0,
+        "skip_results": [
+          "INDETERMINATE",
+          "INSUFFICIENT_DATA"
+        ],
+        "outcome": "EARLY_WARNING"
+      },
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "9.3",
+          "section": "9",
+          "page": 7,
+          "source_text": "An early-warning notice shall be sent to the HOD when compliance has fallen in two successive month-on-month comparisons by a cumulative 4.0 percentage points or more, even if the department is still within policy. Months with an Indeterminate or Insufficient Data result are not used."
+        }
+      ]
+    },
+    {
+      "rule_id": "ESC-01",
+      "name": "Escalation level 1",
+      "rule_type": "ESCALATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "escalation",
+        "metric_id": "KPI-01",
+        "level": 1,
+        "severities": [
+          "MINOR"
+        ],
+        "minimum_consecutive_violations": 1,
+        "skip_results": [
+          "INDETERMINATE",
+          "INSUFFICIENT_DATA"
+        ],
+        "resolution": "HIGHEST_LEVEL_APPLIES"
+      },
+      "escalate_to": [
+        "Head of Department",
+        "OPD Operations Manager"
+      ],
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "11.1",
+          "section": "11",
+          "page": 7,
+          "source_text": "Level 1: a Minor deviation in KPI-01 is escalated to the HOD and the OPD Operations Manager."
+        },
+        {
+          "clause": "11.4",
+          "section": "11",
+          "page": 8,
+          "source_text": "The highest level that applies is used. An Indeterminate or Insufficient Data month neither counts as a deviation nor breaks a run of consecutive deviations."
+        }
+      ]
+    },
+    {
+      "rule_id": "ESC-02",
+      "name": "Escalation level 2",
+      "rule_type": "ESCALATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "escalation",
+        "metric_id": "KPI-01",
+        "level": 2,
+        "severities": [
+          "MAJOR"
+        ],
+        "minimum_consecutive_violations": 2,
+        "skip_results": [
+          "INDETERMINATE",
+          "INSUFFICIENT_DATA"
+        ],
+        "resolution": "HIGHEST_LEVEL_APPLIES"
+      },
+      "escalate_to": [
+        "Medical Superintendent"
+      ],
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "11.2",
+          "section": "11",
+          "page": 8,
+          "source_text": "Level 2: a Major deviation in KPI-01, or a KPI-01 deviation in two consecutive months, is escalated to the Medical Superintendent."
+        },
+        {
+          "clause": "11.4",
+          "section": "11",
+          "page": 8,
+          "source_text": "The highest level that applies is used. An Indeterminate or Insufficient Data month neither counts as a deviation nor breaks a run of consecutive deviations."
+        }
+      ]
+    },
+    {
+      "rule_id": "ESC-03",
+      "name": "Escalation level 3",
+      "rule_type": "ESCALATION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "escalation",
+        "metric_id": "KPI-01",
+        "level": 3,
+        "severities": [
+          "CRITICAL"
+        ],
+        "minimum_consecutive_violations": 3,
+        "skip_results": [
+          "INDETERMINATE",
+          "INSUFFICIENT_DATA"
+        ],
+        "resolution": "HIGHEST_LEVEL_APPLIES"
+      },
+      "escalate_to": [
+        "Chief Operating Officer",
+        "Quality and Patient Safety Committee"
+      ],
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "11.3",
+          "section": "11",
+          "page": 8,
+          "source_text": "Level 3: a Critical deviation in KPI-01, or a KPI-01 deviation in three or more consecutive months, is escalated to the Chief Operating Officer and the Quality and Patient Safety Committee."
+        },
+        {
+          "clause": "11.4",
+          "section": "11",
+          "page": 8,
+          "source_text": "The highest level that applies is used. An Indeterminate or Insufficient Data month neither counts as a deviation nor breaks a run of consecutive deviations."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-01",
+      "name": "Corrective action raised in time",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "existence_deadline",
+        "for_each": {
+          "violation_class": [
+            "PERFORMANCE"
+          ]
+        },
+        "match_on": [
+          "dept_code",
+          "service_month"
+        ],
+        "match_violation_class": [
+          "PERFORMANCE"
+        ],
+        "deadline_day_of_following_month": 10,
+        "date_field": "date_identified",
+        "findings": {
+          "none": "NO_ACTION_ON_RECORD",
+          "late": "ACTION_RAISED_LATE"
+        }
+      },
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "12.1.1",
+          "section": "12",
+          "page": 8,
+          "source_text": "Every department-month with a deviation in KPI-01, KPI-02 or KPI-03 shall have at least one corrective action entered in the CAPA register by the 10th calendar day of the following month. One action may cover several deviations of the same department and month."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-02",
+      "name": "Data-rectification action raised in time",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "existence_deadline",
+        "for_each": {
+          "metric_id": [
+            "KPI-04"
+          ]
+        },
+        "match_on": [
+          "dept_code",
+          "service_month"
+        ],
+        "match_metric_id": [
+          "KPI-04"
+        ],
+        "deadline_day_of_following_month": 10,
+        "date_field": "date_identified",
+        "findings": {
+          "none": "NO_ACTION_ON_RECORD",
+          "late": "ACTION_RAISED_LATE"
+        }
+      },
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "12.1.2",
+          "section": "12",
+          "page": 8,
+          "source_text": "Every department-month with a KPI-04 breach shall have a data-rectification action entered in the CAPA register by the 10th calendar day of the following month."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-03",
+      "name": "Acknowledged within 3 days",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "action_condition",
+        "violated_when": {
+          "any": [
+            {
+              "op": "gt",
+              "left": {
+                "days_between": [
+                  "date_identified",
+                  "date_acknowledged"
+                ]
+              },
+              "right": {
+                "value": 3
+              }
+            },
+            {
+              "all": [
+                {
+                  "op": "is_null",
+                  "left": {
+                    "field": "date_acknowledged"
+                  }
+                },
+                {
+                  "op": "gt",
+                  "left": {
+                    "days_between": [
+                      "date_identified",
+                      "as_of_date"
+                    ]
+                  },
+                  "right": {
+                    "value": 3
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "finding": "ACKNOWLEDGEMENT_LATE_OR_NOT_RECORDED"
+      },
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "12.3.1",
+          "section": "12",
+          "page": 8,
+          "source_text": "The responsible person shall acknowledge the action within 3 calendar days of the date identified."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-04",
+      "name": "Started within 10 days and start date recorded",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "action_condition",
+        "violated_when": {
+          "any": [
+            {
+              "op": "gt",
+              "left": {
+                "days_between": [
+                  "date_identified",
+                  "date_started"
+                ]
+              },
+              "right": {
+                "value": 10
+              }
+            },
+            {
+              "all": [
+                {
+                  "op": "is_null",
+                  "left": {
+                    "field": "date_started"
+                  }
+                },
+                {
+                  "op": "gt",
+                  "left": {
+                    "days_between": [
+                      "date_identified",
+                      "as_of_date"
+                    ]
+                  },
+                  "right": {
+                    "value": 10
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "finding": "START_LATE_OR_NOT_RECORDED"
+      },
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "12.3.2",
+          "section": "12",
+          "page": 8,
+          "source_text": "Work on the action shall start within 10 calendar days of the date identified, and the start date shall be recorded."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-05",
+      "name": "Target date within limit for severity",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "action_condition",
+        "violated_when": {
+          "op": "gt",
+          "left": {
+            "days_between": [
+              "date_identified",
+              "target_completion_date"
+            ]
+          },
+          "right": {
+            "lookup": "action_target_days",
+            "key": "severity"
+          }
+        },
+        "finding": "TARGET_DATE_TOO_LONG"
+      },
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "12.3.3",
+          "section": "12",
+          "page": 8,
+          "source_text": "The target completion date shall be no later than 21 calendar days (Critical), 30 calendar days (Major) or 45 calendar days (Minor) after the date identified."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-06",
+      "name": "Overdue or late completion",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "action_condition",
+        "violated_when": {
+          "any": [
+            {
+              "all": [
+                {
+                  "op": "is_null",
+                  "left": {
+                    "field": "actual_completion_date"
+                  }
+                },
+                {
+                  "op": "gt",
+                  "left": {
+                    "field": "as_of_date"
+                  },
+                  "right": {
+                    "field": "target_completion_date"
+                  }
+                }
+              ]
+            },
+            {
+              "op": "gt",
+              "left": {
+                "field": "actual_completion_date"
+              },
+              "right": {
+                "field": "target_completion_date"
+              }
+            }
+          ]
+        },
+        "finding": "OVERDUE_OR_COMPLETED_LATE"
+      },
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "12.3.4",
+          "section": "12",
+          "page": 8,
+          "source_text": "An action is overdue when the target completion date has passed and no actual completion date is recorded. An action completed after its target date is late."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-07",
+      "name": "Completed only with completion date and evidence",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "action_condition",
+        "violated_when": {
+          "all": [
+            {
+              "op": "in",
+              "left": {
+                "field": "current_status"
+              },
+              "right": {
+                "value": [
+                  "Completed",
+                  "Closed"
+                ]
+              }
+            },
+            {
+              "any": [
+                {
+                  "op": "is_null",
+                  "left": {
+                    "field": "actual_completion_date"
+                  }
+                },
+                {
+                  "not": {
+                    "op": "matches",
+                    "left": {
+                      "field": "verification_evidence_reference"
+                    },
+                    "right": {
+                      "value": "^QA/EV/\\d{4}/\\d{3}$"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "finding": "COMPLETED_WITHOUT_DATE_OR_EVIDENCE"
+      },
+      "responsible_role": "Head of Department",
+      "source_refs": [
+        {
+          "clause": "12.4.1",
+          "section": "12",
+          "page": 8,
+          "source_text": "An action may be marked Completed only when an actual completion date and a verification evidence reference in the form QA/EV/YYYY/NNN are recorded."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-08",
+      "name": "Verifier independent of responsible person",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "action_condition",
+        "violated_when": {
+          "all": [
+            {
+              "op": "not_null",
+              "left": {
+                "field": "verified_by_role"
+              }
+            },
+            {
+              "op": "eq",
+              "left": {
+                "field": "verified_by_role"
+              },
+              "right": {
+                "field": "responsible_role"
+              }
+            }
+          ]
+        },
+        "finding": "SELF_VERIFICATION"
+      },
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "5.2",
+          "section": "5",
+          "page": 3,
+          "source_text": "The person responsible for carrying out a corrective action shall not verify that same action."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-09",
+      "name": "Verified within 15 days of completion",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "action_condition",
+        "violated_when": {
+          "any": [
+            {
+              "op": "gt",
+              "left": {
+                "days_between": [
+                  "actual_completion_date",
+                  "verification_date"
+                ]
+              },
+              "right": {
+                "value": 15
+              }
+            },
+            {
+              "all": [
+                {
+                  "op": "not_null",
+                  "left": {
+                    "field": "actual_completion_date"
+                  }
+                },
+                {
+                  "op": "is_null",
+                  "left": {
+                    "field": "verification_date"
+                  }
+                },
+                {
+                  "op": "gt",
+                  "left": {
+                    "days_between": [
+                      "actual_completion_date",
+                      "as_of_date"
+                    ]
+                  },
+                  "right": {
+                    "value": 15
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "finding": "VERIFICATION_LATE_OR_NOT_RECORDED"
+      },
+      "responsible_role": "Quality Executive",
+      "source_refs": [
+        {
+          "clause": "12.4.2",
+          "section": "12",
+          "page": 8,
+          "source_text": "The Quality Executive shall verify a completed action on site or from records within 15 calendar days of the actual completion date."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-10",
+      "name": "Effectiveness after completion",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "effectiveness",
+        "applies_when": {
+          "all": [
+            {
+              "op": "eq",
+              "left": {
+                "field": "action_type"
+              },
+              "right": {
+                "value": "Corrective"
+              }
+            },
+            {
+              "op": "not_null",
+              "left": {
+                "field": "actual_completion_date"
+              }
+            }
+          ]
+        },
+        "month": "FIRST_FULL_CALENDAR_MONTH_AFTER_COMPLETION",
+        "pass_if_threshold_met": true,
+        "improvement_points": {
+          "KPI-01": 5.0
+        },
+        "results": [
+          "EFFECTIVE",
+          "NOT_EFFECTIVE",
+          "PENDING",
+          "CANNOT_ESTABLISH"
+        ],
+        "causation": "NOT_ESTABLISHED_BY_THIS_TEST"
+      },
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "12.4.3",
+          "section": "12",
+          "page": 8,
+          "source_text": "An action is effective when, in the first full calendar month after the actual completion date, the related indicator meets its threshold. For KPI-01, an improvement of at least 5.0 percentage points over the month of the deviation is also accepted. This test shows that performance changed after the action; it does not prove that the action caused the change."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-11",
+      "name": "Action refers to a confirmed deviation",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "reference_exists",
+        "applies_when": {
+          "op": "eq",
+          "left": {
+            "field": "action_type"
+          },
+          "right": {
+            "value": "Corrective"
+          }
+        },
+        "field": "related_policy_violation",
+        "finding": "NO_MATCHING_DEVIATION"
+      },
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "12.1.3",
+          "section": "12",
+          "page": 8,
+          "source_text": "Every corrective action shall refer to a deviation that is confirmed by the monthly evaluation. Preventive actions are entered without a deviation reference."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-12",
+      "name": "Plan approved by the authority for the severity",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "action_condition",
+        "violated_when": {
+          "all": [
+            {
+              "op": "not_null",
+              "left": {
+                "field": "plan_approved_by_role"
+              }
+            },
+            {
+              "op": "ne",
+              "left": {
+                "field": "plan_approved_by_role"
+              },
+              "right": {
+                "lookup": "approval_authority",
+                "key": "severity"
+              }
+            }
+          ]
+        },
+        "finding": "WRONG_PLAN_APPROVER"
+      },
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "12.2.1",
+          "section": "12",
+          "page": 8,
+          "source_text": "The corrective action plan is approved according to severity: Minor by the Quality Manager, Major by the Medical Superintendent, and Critical by the Chief Operating Officer."
+        }
+      ]
+    },
+    {
+      "rule_id": "CAP-13",
+      "name": "Valid closure",
+      "rule_type": "CORRECTIVE_ACTION",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "EXECUTABLE",
+      "evaluation": {
+        "type": "closure",
+        "applies_when": {
+          "op": "eq",
+          "left": {
+            "field": "current_status"
+          },
+          "right": {
+            "value": "Closed"
+          }
+        },
+        "requires": {
+          "all": [
+            {
+              "op": "eq",
+              "left": {
+                "field": "verification_status"
+              },
+              "right": {
+                "value": "Verified"
+              }
+            },
+            {
+              "op": "matches",
+              "left": {
+                "field": "verification_evidence_reference"
+              },
+              "right": {
+                "value": "^QA/EV/\\d{4}/\\d{3}$"
+              }
+            },
+            {
+              "op": "eq",
+              "left": {
+                "field": "closure_approval"
+              },
+              "right": {
+                "value": "Approved"
+              }
+            },
+            {
+              "op": "eq",
+              "left": {
+                "field": "closure_approved_by_role"
+              },
+              "right": {
+                "lookup": "approval_authority",
+                "key": "severity"
+              }
+            }
+          ]
+        },
+        "requires_effectiveness": "EFFECTIVE",
+        "effectiveness_waived_when": {
+          "op": "eq",
+          "left": {
+            "field": "action_type"
+          },
+          "right": {
+            "value": "Preventive"
+          }
+        },
+        "approval_after_effectiveness_month": true,
+        "finding": "INVALID_CLOSURE",
+        "consequence": "Quality Manager reopens the action"
+      },
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "12.4.4",
+          "section": "12",
+          "page": 9,
+          "source_text": "An action may be marked Closed only when (a) it has been verified, (b) a valid evidence reference is recorded, (c) the effectiveness test in clause 12.4.3 has been met, except for preventive actions, and (d) closure has been approved after the end of the effectiveness month by the authority named in clause 12.2.1 for that severity. For preventive actions, closure is approved after verification."
+        },
+        {
+          "clause": "12.4.5",
+          "section": "12",
+          "page": 9,
+          "source_text": "An action closed without meeting clause 12.4.4 shall be reopened by the Quality Manager."
+        }
+      ]
+    },
+    {
+      "rule_id": "HUM-01",
+      "name": "Out-of-turn consultation on clinical grounds",
+      "rule_type": "JUDGEMENT",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "HUMAN_INTERPRETATION_REQUIRED",
+      "interpretation_reason": "“Clinical grounds”, “in distress” and “unable to wait” need clinical judgement, and the dataset does not record why a patient was seen out of turn.",
+      "on_evaluation_request": "RETURN_REQUIRES_HUMAN_REVIEW",
+      "responsible_role": "Nursing in-charge",
+      "source_refs": [
+        {
+          "clause": "6.3.1",
+          "section": "6",
+          "page": 3,
+          "source_text": "Patients shall be called in order of appointment time. Walk-in patients shall be accommodated between scheduled patients by the OPD floor coordinator."
+        },
+        {
+          "clause": "6.3.2",
+          "section": "6",
+          "page": 3,
+          "source_text": "The consultant or nursing in-charge may see a patient out of turn on clinical grounds, or where the patient is frail, in distress or unable to wait."
+        }
+      ]
+    },
+    {
+      "rule_id": "HUM-02",
+      "name": "Adequacy of information to waiting patients",
+      "rule_type": "JUDGEMENT",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "HUMAN_INTERPRETATION_REQUIRED",
+      "interpretation_reason": "“Adequate and courteous” has no objective test.",
+      "on_evaluation_request": "RETURN_REQUIRES_HUMAN_REVIEW",
+      "responsible_role": "OPD Operations Manager",
+      "source_refs": [
+        {
+          "clause": "6.5.2",
+          "section": "6",
+          "page": 3,
+          "source_text": "Information given to waiting patients shall be adequate and courteous."
+        }
+      ]
+    },
+    {
+      "rule_id": "HUM-03",
+      "name": "Causal statements in reports",
+      "rule_type": "JUDGEMENT",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "HUMAN_INTERPRETATION_REQUIRED",
+      "interpretation_reason": "Whether stated evidence supports a causal claim needs expert judgement.",
+      "on_evaluation_request": "RETURN_REQUIRES_HUMAN_REVIEW",
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "9.5",
+          "section": "9",
+          "page": 7,
+          "source_text": "Reports shall not attribute a change in waiting time to a cause or to a corrective action unless the evidence is stated. Changes that merely coincide in time shall be described as such."
+        }
+      ]
+    },
+    {
+      "rule_id": "HUM-04",
+      "name": "Temporary change of target for case mix",
+      "rule_type": "JUDGEMENT",
+      "obligation_class": "EXCEPTION",
+      "execution_status": "HUMAN_INTERPRETATION_REQUIRED",
+      "interpretation_reason": "“Substantial and sustained” is not defined and the Committee decides on merits.",
+      "on_evaluation_request": "RETURN_REQUIRES_HUMAN_REVIEW",
+      "responsible_role": "Quality and Patient Safety Committee",
+      "source_refs": [
+        {
+          "clause": "10.4",
+          "section": "10",
+          "page": 7,
+          "source_text": "A department may ask for a temporary change of target where there has been a substantial and sustained change in case mix. The Quality and Patient Safety Committee decides each request on its merits."
+        }
+      ]
+    },
+    {
+      "rule_id": "HUM-05",
+      "name": "Adequacy of root-cause analysis",
+      "rule_type": "JUDGEMENT",
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "execution_status": "HUMAN_INTERPRETATION_REQUIRED",
+      "interpretation_reason": "“Adequate for the severity” needs review by a person; the register holds no root-cause text.",
+      "on_evaluation_request": "RETURN_REQUIRES_HUMAN_REVIEW",
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "12.1.4",
+          "section": "12",
+          "page": 8,
+          "source_text": "The action plan shall contain a root-cause analysis that is adequate for the severity of the deviation."
+        }
+      ]
+    },
+    {
+      "rule_id": "HUM-06",
+      "name": "Early review after a new HIS module",
+      "rule_type": "JUDGEMENT",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "HUMAN_INTERPRETATION_REQUIRED",
+      "interpretation_reason": "Whether a module “changes how timestamps are captured” needs technical and quality judgement.",
+      "on_evaluation_request": "RETURN_REQUIRES_HUMAN_REVIEW",
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "14.2",
+          "section": "14",
+          "page": 9,
+          "source_text": "An earlier review is required when a new HIS module changes how timestamps are captured, or when any department has a Critical deviation in two consecutive months."
+        }
+      ]
+    },
+    {
+      "rule_id": "DNA-01",
+      "name": "Informing waiting patients of delay",
+      "rule_type": "PROCESS_CONTROL",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "DATA_NOT_AVAILABLE",
+      "missing_data": "Announcement log",
+      "on_evaluation_request": "RETURN_NOT_EVALUABLE",
+      "responsible_role": "Front-office staff",
+      "source_refs": [
+        {
+          "clause": "6.5.1",
+          "section": "6",
+          "page": 3,
+          "source_text": "When a consultation clinic is running more than 30 minutes late, front-office staff shall inform waiting patients within 10 minutes and repeat the update every 30 minutes."
+        }
+      ]
+    },
+    {
+      "rule_id": "DNA-02",
+      "name": "Monthly report issued by the 5th",
+      "rule_type": "PROCESS_CONTROL",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "DATA_NOT_AVAILABLE",
+      "missing_data": "Report issue log",
+      "on_evaluation_request": "RETURN_NOT_EVALUABLE",
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "9.1",
+          "section": "9",
+          "page": 7,
+          "source_text": "The Quality Department shall issue the monthly OPD waiting-time report by the 5th calendar day of the following month."
+        }
+      ]
+    },
+    {
+      "rule_id": "DNA-03",
+      "name": "Declared operational disruption",
+      "rule_type": "PROCESS_CONTROL",
+      "obligation_class": "EXCEPTION",
+      "execution_status": "DATA_NOT_AVAILABLE",
+      "missing_data": "Register of disruption declarations. No declaration was supplied with this dataset, so no record may be excluded under clause 10.2.",
+      "on_evaluation_request": "RETURN_NOT_EVALUABLE",
+      "responsible_role": "Medical Superintendent",
+      "source_refs": [
+        {
+          "clause": "10.2",
+          "section": "10",
+          "page": 7,
+          "source_text": "The Medical Superintendent may declare an operational disruption, such as a mass-casualty event or a building evacuation, in writing within 2 working days of the event. Records for the declared period are then reported separately."
+        },
+        {
+          "clause": "10.3",
+          "section": "10",
+          "page": 7,
+          "source_text": "HIS slowness or downtime, consultant leave, high patient load and pending investigation reports are not exceptions. The records stay in the calculation unless a declaration under clause 10.2 exists."
+        }
+      ]
+    },
+    {
+      "rule_id": "DNA-04",
+      "name": "Written escalation within 1 working day",
+      "rule_type": "PROCESS_CONTROL",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "DATA_NOT_AVAILABLE",
+      "missing_data": "Escalation correspondence log",
+      "on_evaluation_request": "RETURN_NOT_EVALUABLE",
+      "responsible_role": "Quality Manager",
+      "source_refs": [
+        {
+          "clause": "11.5",
+          "section": "11",
+          "page": 8,
+          "source_text": "Escalation shall be made in writing within 1 working day of the monthly report."
+        }
+      ]
+    },
+    {
+      "rule_id": "DNA-05",
+      "name": "Amendment trail for corrected timestamps",
+      "rule_type": "PROCESS_CONTROL",
+      "obligation_class": "POLICY_REQUIREMENT",
+      "execution_status": "DATA_NOT_AVAILABLE",
+      "missing_data": "HIS audit trail",
+      "on_evaluation_request": "RETURN_NOT_EVALUABLE",
+      "responsible_role": "HIS Administrator",
+      "source_refs": [
+        {
+          "clause": "13.1",
+          "section": "13",
+          "page": 9,
+          "source_text": "Original timestamps shall not be overwritten. A correction shall be entered as an amendment with the user, time and reason."
+        }
+      ]
+    }
+  ],
+  "clause_coverage": [
+    {
+      "clause": "1.1",
+      "page": 1,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "NOT_A_RULE",
+      "reason": "Document-control obligation; not testable from operational data."
+    },
+    {
+      "clause": "1.2",
+      "page": 1,
+      "obligation_class": "INFORMATION",
+      "disposition": "NOT_A_RULE",
+      "reason": "Explains labels."
+    },
+    {
+      "clause": "2.1",
+      "page": 1,
+      "obligation_class": "INFORMATION",
+      "disposition": "NOT_A_RULE",
+      "reason": "Statement of purpose."
+    },
+    {
+      "clause": "2.2",
+      "page": 1,
+      "obligation_class": "INFORMATION",
+      "disposition": "NOT_A_RULE",
+      "reason": "Statement of objectives."
+    },
+    {
+      "clause": "2.3",
+      "page": 1,
+      "obligation_class": "INFORMATION",
+      "disposition": "NOT_A_RULE",
+      "reason": "Status of thresholds."
+    },
+    {
+      "clause": "3.1",
+      "page": 1,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "NRM-01",
+        "CLS-01"
+      ]
+    },
+    {
+      "clause": "3.2",
+      "page": 1,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "NRM-03"
+      ]
+    },
+    {
+      "clause": "3.3",
+      "page": 2,
+      "obligation_class": "INFORMATION",
+      "disposition": "NOT_A_RULE",
+      "reason": "Scope statement; such visits are not present in the OPD visit register."
+    },
+    {
+      "clause": "3.4",
+      "page": 2,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "NOT_A_RULE",
+      "reason": "Governance of the monitored-stream list; the approval record is not part of the dataset."
+    },
+    {
+      "clause": "5.1",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "NOT_A_RULE",
+      "reason": "Accountability statement; roles are carried on each rule as responsible_role."
+    },
+    {
+      "clause": "5.2",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-08"
+      ]
+    },
+    {
+      "clause": "6.1.1",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-10"
+      ]
+    },
+    {
+      "clause": "6.1.2",
+      "page": 3,
+      "obligation_class": "RECOMMENDED_PRACTICE",
+      "disposition": "NOT_A_RULE",
+      "reason": "Recommended practice."
+    },
+    {
+      "clause": "6.2.1",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-08"
+      ]
+    },
+    {
+      "clause": "6.2.2",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-07"
+      ]
+    },
+    {
+      "clause": "6.2.3",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-06",
+        "CLS-08",
+        "CLS-10"
+      ]
+    },
+    {
+      "clause": "6.3.1",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "HUM-01"
+      ]
+    },
+    {
+      "clause": "6.3.2",
+      "page": 3,
+      "obligation_class": "EXCEPTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "HUM-01"
+      ]
+    },
+    {
+      "clause": "6.3.3",
+      "page": 3,
+      "obligation_class": "RECOMMENDED_PRACTICE",
+      "disposition": "NOT_A_RULE",
+      "reason": "Recommended practice."
+    },
+    {
+      "clause": "6.4.1",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-09"
+      ]
+    },
+    {
+      "clause": "6.4.2",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DQF-01"
+      ]
+    },
+    {
+      "clause": "6.5.1",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DNA-01"
+      ]
+    },
+    {
+      "clause": "6.5.2",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "HUM-02"
+      ]
+    },
+    {
+      "clause": "6.5.3",
+      "page": 3,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-05",
+        "DQF-02"
+      ]
+    },
+    {
+      "clause": "6.5.4",
+      "page": 4,
+      "obligation_class": "INFORMATION",
+      "disposition": "NOT_A_RULE",
+      "reason": "Interpretive note; carried as a limitation on KPI-05."
+    },
+    {
+      "clause": "6.6.1",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-07"
+      ]
+    },
+    {
+      "clause": "6.6.2",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-14"
+      ]
+    },
+    {
+      "clause": "7.1.1",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "WTM-01"
+      ]
+    },
+    {
+      "clause": "7.1.2",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "WTM-02"
+      ]
+    },
+    {
+      "clause": "7.1.3",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "WTM-03"
+      ]
+    },
+    {
+      "clause": "7.1.4",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "WTM-04"
+      ]
+    },
+    {
+      "clause": "7.1.5",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "WTM-05"
+      ]
+    },
+    {
+      "clause": "7.1.6",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "WTM-06"
+      ]
+    },
+    {
+      "clause": "7.2.1",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "WTM-07",
+        "DQF-03"
+      ]
+    },
+    {
+      "clause": "7.2.2",
+      "page": 4,
+      "obligation_class": "EXCEPTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-04",
+        "DQF-04"
+      ]
+    },
+    {
+      "clause": "7.3.1",
+      "page": 4,
+      "obligation_class": "EXCEPTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-03"
+      ]
+    },
+    {
+      "clause": "7.3.2",
+      "page": 4,
+      "obligation_class": "EXCEPTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-05",
+        "KPI-03"
+      ]
+    },
+    {
+      "clause": "7.3.3",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-12"
+      ]
+    },
+    {
+      "clause": "7.3.4",
+      "page": 4,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-02"
+      ]
+    },
+    {
+      "clause": "7.4.1",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "NRM-02"
+      ]
+    },
+    {
+      "clause": "7.4.2",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DED-01"
+      ]
+    },
+    {
+      "clause": "7.4.3",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DED-02"
+      ]
+    },
+    {
+      "clause": "7.4.4",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DED-03"
+      ]
+    },
+    {
+      "clause": "7.4.5",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DED-04"
+      ]
+    },
+    {
+      "clause": "7.4.6",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DED-05"
+      ]
+    },
+    {
+      "clause": "7.5.1",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-08",
+        "CLS-09",
+        "CLS-10"
+      ]
+    },
+    {
+      "clause": "7.5.2",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-11",
+        "CLS-13"
+      ]
+    },
+    {
+      "clause": "7.5.3",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-14"
+      ]
+    },
+    {
+      "clause": "7.5.4",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-15"
+      ]
+    },
+    {
+      "clause": "7.5.5",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-04"
+      ]
+    },
+    {
+      "clause": "7.6.1",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-01"
+      ]
+    },
+    {
+      "clause": "7.6.2",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "NRM-04"
+      ]
+    },
+    {
+      "clause": "7.6.3",
+      "page": 5,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "NRM-05"
+      ]
+    },
+    {
+      "clause": "8.1",
+      "page": 6,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-01"
+      ]
+    },
+    {
+      "clause": "8.2",
+      "page": 6,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-02"
+      ]
+    },
+    {
+      "clause": "8.3",
+      "page": 6,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-03"
+      ]
+    },
+    {
+      "clause": "8.4",
+      "page": 6,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-04"
+      ]
+    },
+    {
+      "clause": "8.5",
+      "page": 6,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-01"
+      ]
+    },
+    {
+      "clause": "8.6",
+      "page": 6,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-01"
+      ]
+    },
+    {
+      "clause": "8.7",
+      "page": 6,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-05"
+      ]
+    },
+    {
+      "clause": "8.8",
+      "page": 6,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "KPI-06"
+      ]
+    },
+    {
+      "clause": "8.9",
+      "page": 6,
+      "obligation_class": "INFORMATION",
+      "disposition": "NOT_A_RULE",
+      "reason": "Defines rule classes; carried as violation_class on each KPI rule."
+    },
+    {
+      "clause": "9.1",
+      "page": 7,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DNA-02"
+      ]
+    },
+    {
+      "clause": "9.2",
+      "page": 7,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "REC-01"
+      ]
+    },
+    {
+      "clause": "9.3",
+      "page": 7,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "TRN-01"
+      ]
+    },
+    {
+      "clause": "9.4",
+      "page": 7,
+      "obligation_class": "RECOMMENDED_PRACTICE",
+      "disposition": "NOT_A_RULE",
+      "reason": "Recommended practice."
+    },
+    {
+      "clause": "9.5",
+      "page": 7,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "HUM-03"
+      ]
+    },
+    {
+      "clause": "10.1",
+      "page": 7,
+      "obligation_class": "EXCEPTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CLS-03",
+        "CLS-04",
+        "CLS-05"
+      ]
+    },
+    {
+      "clause": "10.2",
+      "page": 7,
+      "obligation_class": "EXCEPTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DNA-03"
+      ]
+    },
+    {
+      "clause": "10.3",
+      "page": 7,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DNA-03"
+      ]
+    },
+    {
+      "clause": "10.4",
+      "page": 7,
+      "obligation_class": "EXCEPTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "HUM-04"
+      ]
+    },
+    {
+      "clause": "11.1",
+      "page": 7,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "ESC-01"
+      ]
+    },
+    {
+      "clause": "11.2",
+      "page": 8,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "ESC-02"
+      ]
+    },
+    {
+      "clause": "11.3",
+      "page": 8,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "ESC-03"
+      ]
+    },
+    {
+      "clause": "11.4",
+      "page": 8,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "ESC-01",
+        "ESC-02",
+        "ESC-03"
+      ]
+    },
+    {
+      "clause": "11.5",
+      "page": 8,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DNA-04"
+      ]
+    },
+    {
+      "clause": "12.1.1",
+      "page": 8,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-01"
+      ]
+    },
+    {
+      "clause": "12.1.2",
+      "page": 8,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-02"
+      ]
+    },
+    {
+      "clause": "12.1.3",
+      "page": 8,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-11"
+      ]
+    },
+    {
+      "clause": "12.1.4",
+      "page": 8,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "HUM-05"
+      ]
+    },
+    {
+      "clause": "12.2.1",
+      "page": 8,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-12"
+      ]
+    },
+    {
+      "clause": "12.3.1",
+      "page": 8,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-03"
+      ]
+    },
+    {
+      "clause": "12.3.2",
+      "page": 8,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-04"
+      ]
+    },
+    {
+      "clause": "12.3.3",
+      "page": 8,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-05"
+      ]
+    },
+    {
+      "clause": "12.3.4",
+      "page": 8,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-06"
+      ]
+    },
+    {
+      "clause": "12.4.1",
+      "page": 8,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-07"
+      ]
+    },
+    {
+      "clause": "12.4.2",
+      "page": 8,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-09"
+      ]
+    },
+    {
+      "clause": "12.4.3",
+      "page": 8,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-10"
+      ]
+    },
+    {
+      "clause": "12.4.4",
+      "page": 9,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-13"
+      ]
+    },
+    {
+      "clause": "12.4.5",
+      "page": 9,
+      "obligation_class": "MANDATORY_CORRECTIVE_ACTION",
+      "disposition": "RULE",
+      "rule_ids": [
+        "CAP-13"
+      ]
+    },
+    {
+      "clause": "13.1",
+      "page": 9,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "DNA-05"
+      ]
+    },
+    {
+      "clause": "13.2",
+      "page": 9,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "NOT_A_RULE",
+      "reason": "Records-management obligation; not testable from operational data."
+    },
+    {
+      "clause": "13.3",
+      "page": 9,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "NOT_A_RULE",
+      "reason": "Handled at extract creation; no direct identifiers are present in the dataset."
+    },
+    {
+      "clause": "14.1",
+      "page": 9,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "NOT_A_RULE",
+      "reason": "Document-control obligation; review date is carried in policy metadata."
+    },
+    {
+      "clause": "14.2",
+      "page": 9,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "RULE",
+      "rule_ids": [
+        "HUM-06"
+      ]
+    },
+    {
+      "clause": "14.3",
+      "page": 9,
+      "obligation_class": "POLICY_REQUIREMENT",
+      "disposition": "NOT_A_RULE",
+      "reason": "Version-control principle; only version 3.0 applies to the dataset period."
+    }
+  ]
+}
