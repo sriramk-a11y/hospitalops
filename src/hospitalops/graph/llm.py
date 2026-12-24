@@ -6,6 +6,7 @@ object and the tokens it used. Tests use ScriptedModel, so they never reach Groq
 
 import asyncio
 import json
+import re
 import time
 from collections import deque
 from collections.abc import Callable
@@ -22,6 +23,9 @@ from hospitalops.config import Settings
 from hospitalops.graph.state import Usage
 
 tracer = trace.get_tracer("hospitalops.llm")
+
+
+ACCOUNT_ID = re.compile(r"`?\borg_\w+`?")  # Groq puts it in errors, which we show and save
 
 
 class Role(StrEnum):
@@ -106,7 +110,10 @@ class OpenAICompatibleModel:
                 base_url=settings.llm_base_url,
                 api_key=settings.groq_api_key,
                 temperature=0,
-                reasoning_effort=settings.reasoning_effort,
+                reasoning_effort=settings.judge_reasoning_effort
+                if role is Role.JUDGE
+                else settings.reasoning_effort,
+                max_completion_tokens=settings.judge_max_output_tokens if role is Role.JUDGE else None,
                 max_retries=3,  # the OpenAI client waits for Groq's retry-after on a 429
                 timeout=90,
             )
@@ -118,6 +125,9 @@ class OpenAICompatibleModel:
             name: Pacer(settings.requests_per_minute, settings.tokens_per_minute)
             for name in set(names.values())
         }
+        pacers[settings.judge_model].requests_per_minute = min(
+            settings.requests_per_minute, settings.judge_requests_per_minute
+        )
         self.pacers = {role: pacers[name] for role, name in names.items()}
         self.log_prompts = settings.app_env == "dev"
 
@@ -129,7 +139,8 @@ class OpenAICompatibleModel:
             raise ModelFailed(f"the {role} request was refused: {error.message}") from error
         except APIError as error:
             raise ModelUnavailable(
-                f"the {role} model {self.names[role]} is unavailable: {error.message}"
+                f"the {role} model {self.names[role]} is unavailable: "
+                + ACCOUNT_ID.sub("(yours)", error.message)
             ) from error
         return out
 

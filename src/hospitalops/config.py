@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     writer_model: str = "openai/gpt-oss-120b"
     # A different model family from the writer, so it is less likely to share its blind spots.
     judge_model: str = "qwen/qwen3.8-27b"
+    # Groq allows this model only 1,000 output tokens a minute on the free plan. That limit
+    # is not on the rate limits page; it came back in a 429 error on 2026-12-24.
+    judge_max_output_tokens: int = 900
+    judge_requests_per_minute: int = 1
+    judge_reasoning_effort: str = "none"  # reasoning would use up the output limit
     reasoning_effort: str = "low"
     # Groq free plan limits for each model (checked 2026-12-24).
     requests_per_minute: int = 10

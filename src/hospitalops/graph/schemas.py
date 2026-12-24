@@ -106,7 +106,7 @@ class Support(StrEnum):
 class Verdict(Strict):
     claim: str = Field(description="The id of the claim, such as findings-1.")
     support: Support
-    reason: str = Field(description="One short sentence that says why.")
+    reason: str = Field(description="Under 15 words that say why. Empty when supported.")
 
 
 class JudgeReport(Strict):

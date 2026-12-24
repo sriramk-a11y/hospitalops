@@ -21,4 +21,5 @@ The judge comes from a different model family than the Writer. The Verifier may 
 - A claim without a verdict is shown as "not judged". If the judge cannot be reached, the run goes on to the reviewer, who is told.
 - No request is spent on judging a draft that code already knows is wrong.
 - The direction check covers only results of compare_periods, and only clear wording. The rest is left to the judge and the reviewer.
-- The judge model, Qwen 3.8 27B, is a preview model on Groq. If it is withdrawn, `JUDGE_MODEL` switches it to another.
+- The judge model, Qwen 3.8 27B, is a preview model on Groq. If it is withdrawn, the `JUDGE_` settings switch it to another.
+- Groq's free plan lets Qwen write only 1,000 tokens a minute. So the judge runs without reasoning, gives reasons only for problems, and is called at most once a minute.
