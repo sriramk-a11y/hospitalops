@@ -121,7 +121,8 @@ def summary(rows: list[dict[str, Any]], started: str) -> str:
         f"**{passed} of {len(rows)} passed.** Tokens per question: total {sum(tokens):,}, "
         f"largest {max(tokens):,}.",
         "",
-        "| Id | Result | Status | Fixes | Model calls | Tokens in | Tokens out | Tool calls | Seconds |",
+        "| Id | Result | Status | Fixes | Model calls | Tokens in | Tokens out | Tool calls "
+        "| Seconds |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
